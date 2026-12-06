@@ -31,7 +31,7 @@
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="text-left text-gray-500">
-                            <th class="p-3">Deposit</th><th>Customer</th><th>Amount</th><th>Status</th><th>Payment step</th><th>ABA transaction</th><th>Created</th><th>Paid</th>
+                            <th class="p-3">Deposit</th><th>Customer</th><th>Amount</th><th>Status</th><th>Payment step</th><th>Method / transaction</th><th>Created</th><th>Paid</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -42,7 +42,10 @@
                                 <td>{{ \App\Support\Money::display((string) $deposit->amount, $deposit->currency) }}</td>
                                 <td><x-status-badge :status="$deposit->status->value" /></td>
                                 <td class="text-xs text-gray-600">{{ $deposit->gateway_stage ?? '-' }}@if ($deposit->gateway_error) <span class="text-red-600">({{ $deposit->gateway_error }})</span>@endif</td>
-                                <td class="font-mono text-xs">{{ $deposit->aba_transaction_id ?? '-' }}</td>
+                                <td class="text-xs">
+                                    <span class="text-gray-700">{{ \App\Services\Payment\DepositService::METHOD_LABELS[$deposit->payment_method] ?? $deposit->payment_method }}</span>
+                                    <span class="block max-w-[14rem] truncate font-mono text-gray-500" title="{{ $deposit->aba_transaction_id }}">{{ $deposit->aba_transaction_id ?? '-' }}</span>
+                                </td>
                                 <td>{{ $deposit->created_at->format('Y-m-d H:i') }}</td>
                                 <td>{{ $deposit->paid_at?->format('Y-m-d H:i') ?? '-' }}</td>
                             </tr>

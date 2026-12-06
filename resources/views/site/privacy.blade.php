@@ -31,7 +31,7 @@
             <p>{{ __('We do not sell your personal information. We share only what is needed to provide the service:') }}</p>
             <ul>
                 <li>{{ __('Our game top-up supplier receives the game, package, Player ID and Server ID so that your top-up can be delivered.') }}</li>
-                <li>{{ __('Our payment provider, ABA PayWay, processes your deposits. We do not see or store your bank login or card details.') }}</li>
+                <li>{{ __('You pay by Bakong KHQR in your own banking app. We do not see or store your bank login or card details.') }}</li>
                 <li>{{ __('Our hosting and security providers, such as Cloudflare, and our email provider handle data on our behalf to run the site and send messages.') }}</li>
                 <li>{{ __('We may disclose information when the law requires it.') }}</li>
             </ul>

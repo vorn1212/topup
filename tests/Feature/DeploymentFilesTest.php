@@ -80,9 +80,9 @@ class DeploymentFilesTest extends TestCase
         $this->assertSame('true', $env['SESSION_SECURE_COOKIE']);
         $this->assertSame('database', $env['QUEUE_CONNECTION']);
         $this->assertSame('false', $env['RECHARGEGAMES_FAKE'], 'RECHARGEGAMES_FAKE must be false on the live site.');
-        $this->assertSame('true', $env['PAYWAY_HEADLESS'], 'The server has no screen: the payment browser must be headless.');
+        $this->assertSame('false', $env['BAKONG_FAKE'], 'BAKONG_FAKE must be false on the live site.');
         $this->assertStringStartsWith('https://', $env['APP_URL']);
-        $this->assertSame('', $env['PAYWAY_LINK_URL'], 'The payment link is private. Do not write it in the example.');
+        $this->assertSame('', $env['BAKONG_ACCOUNT_ID'], 'The receiving account is set on the server, not in the example.');
 
         foreach ($env as $key => $value) {
             if (preg_match('/(KEY|SECRET|PASSWORD|TOKEN)/', $key) === 1) {
@@ -95,41 +95,32 @@ class DeploymentFilesTest extends TestCase
     {
         $env = $this->envExample();
 
-        foreach (['PAYWAY_LINK_URL', 'PAYWAY_NODE_BINARY', 'PAYWAY_SESSION_SECONDS', 'PAYWAY_QR_SECONDS', 'PAYWAY_HEADLESS', 'RECHARGEGAMES_API_KEY', 'RECHARGEGAMES_FAKE', 'DB_QUEUE_RETRY_AFTER'] as $name) {
+        foreach (['BAKONG_ACCOUNT_ID', 'BAKONG_TOKEN', 'BAKONG_MERCHANT_NAME', 'BAKONG_MERCHANT_CITY', 'BAKONG_QR_MINUTES', 'BAKONG_FAKE', 'RECHARGEGAMES_API_KEY', 'RECHARGEGAMES_FAKE', 'DB_QUEUE_RETRY_AFTER'] as $name) {
             $this->assertArrayHasKey($name, $env, $name.' is missing from the example.');
         }
+
+        $this->assertStringNotContainsString('PAYWAY_', $this->read('deploy/env/.env.production.example'), 'ABA PayWay was removed.');
     }
 
     public function test_the_workers_timing_is_consistent(): void
     {
         $env = $this->envExample();
-        $payway = $this->section('program:topup-payway');
         $default = $this->section('program:topup-default');
 
-        $this->assertSame(1, preg_match('/--timeout=(\d+)/', $this->setting($payway, 'command'), $p));
         $this->assertSame(1, preg_match('/--timeout=(\d+)/', $this->setting($default, 'command'), $d));
 
-        $session = (int) $env['PAYWAY_SESSION_SECONDS'];
-        $retryAfter = (int) $env['DB_QUEUE_RETRY_AFTER'];
-
-        $this->assertGreaterThan($session, (int) $p[1], 'The worker timeout must be longer than a payment session.');
-        $this->assertGreaterThan((int) $p[1], $retryAfter, 'DB_QUEUE_RETRY_AFTER must be longer than the worker timeout, or one payment is started twice.');
-        $this->assertGreaterThan((int) $d[1], $retryAfter);
-        $this->assertGreaterThan((int) $p[1], (int) $this->setting($payway, 'stopwaitsecs'), 'Supervisor must wait longer than a job can run when it stops a worker.');
-        $this->assertGreaterThan((int) $d[1], (int) $this->setting($default, 'stopwaitsecs'));
+        $this->assertGreaterThan((int) $d[1], (int) $env['DB_QUEUE_RETRY_AFTER'], 'DB_QUEUE_RETRY_AFTER must be longer than the worker timeout, or one job runs twice.');
+        $this->assertGreaterThan((int) $d[1], (int) $this->setting($default, 'stopwaitsecs'), 'Supervisor must wait longer than a job can run when it stops a worker.');
     }
 
-    public function test_the_payment_workers_listen_to_the_right_queue_and_stop_the_browser_with_them(): void
+    public function test_one_worker_handles_the_default_queue_and_the_payway_browsers_are_gone(): void
     {
-        $payway = $this->section('program:topup-payway');
+        $default = $this->section('program:topup-default');
 
-        $this->assertStringContainsString('--queue='.config('payway_link.queue'), $this->setting($payway, 'command'));
-        $this->assertStringContainsString('--queue=default', $this->setting($this->section('program:topup-default'), 'command'));
-        $this->assertGreaterThanOrEqual(1, (int) $this->setting($payway, 'numprocs'));
-        $this->assertSame('true', $this->setting($payway, 'stopasgroup'));
-        $this->assertSame('true', $this->setting($payway, 'killasgroup'));
-        $this->assertSame('true', $this->setting($payway, 'autorestart'));
-        $this->assertStringContainsString('HOME=', $this->setting($payway, 'environment'), 'Chromium is found through HOME.');
+        $this->assertStringContainsString('--queue=default', $this->setting($default, 'command'));
+        $this->assertSame('true', $this->setting($default, 'autorestart'));
+        $this->assertStringNotContainsString('topup-payway', $this->read('deploy/supervisor/topup.conf'));
+        $this->assertStringNotContainsString('playwright', $this->read('deploy/scripts/deploy.sh'));
     }
 
     public function test_the_scripts_stop_on_the_first_error_and_update_in_a_safe_order(): void
@@ -187,7 +178,6 @@ class DeploymentFilesTest extends TestCase
         $this->assertStringContainsString($m[1], $this->read('deploy/nginx/topup.conf'), 'nginx must talk to the socket the PHP pool listens on.');
         $this->assertStringContainsString($m[1], $this->read('deploy/nginx/topup-bootstrap.conf'));
         $this->assertMatchesRegularExpression('/^user = deploy$/m', $pool);
-        $this->assertStringContainsString('user=deploy', $this->section('program:topup-payway'));
         $this->assertStringContainsString('user=deploy', $this->section('program:topup-default'));
         $this->assertMatchesRegularExpression('/^\* \* \* \* \* deploy /m', $this->read('deploy/cron/topup.cron'));
     }
@@ -200,7 +190,7 @@ class DeploymentFilesTest extends TestCase
         $this->assertStringContainsString('deploy/scripts/backup.sh', $cron);
     }
 
-    public function test_git_will_not_upload_secrets_or_the_worker_node_modules(): void
+    public function test_git_will_not_upload_secrets_or_node_modules(): void
     {
         $raw = file_exists(base_path('.gitignore')) ? (string) file_get_contents(base_path('.gitignore')) : '';
 
@@ -209,9 +199,6 @@ class DeploymentFilesTest extends TestCase
         $lines = array_map(fn ($line) => rtrim(ltrim($line, '/'), '/'), $lines);
 
         $this->assertContains('.env', $lines, '.gitignore must contain the line: .env');
-        $this->assertTrue(
-            in_array('node_modules', $lines, true) || in_array('tools/payway-worker/node_modules', $lines, true),
-            'Add the line "node_modules" to .gitignore, or the payment worker packages are uploaded to git.'
-        );
+        $this->assertContains('node_modules', $lines, 'Add the line "node_modules" to .gitignore, or the packages are uploaded to git.');
     }
 }

@@ -21,10 +21,18 @@ use LogicException;
 
 class DepositService
 {
+    public const METHOD_BAKONG = 'bakong_khqr';
+
+    /** Old deposits only: ABA PayWay was replaced by Bakong KHQR. */
     public const METHOD_PAYWAY_LINK = 'aba_payway_link';
 
-    public const STAGE_QUEUED = 'queued';
-    public const STAGE_STARTING = 'starting';
+    /** Readable names for admin pages, old methods included. */
+    public const METHOD_LABELS = [
+        self::METHOD_BAKONG => 'Bakong KHQR',
+        self::METHOD_PAYWAY_LINK => 'ABA PayWay (old)',
+        'aba_payway' => 'ABA PayWay (old)',
+    ];
+
     public const STAGE_QR_READY = 'qr_ready';
     public const STAGE_PAID = 'paid';
     public const STAGE_EXPIRED = 'expired';
@@ -43,7 +51,7 @@ class DepositService
     /**
      * Create a pending deposit record.
      */
-    public function create(User $user, string $amount, string $method = 'aba_payway'): WalletDeposit
+    public function create(User $user, string $amount, string $method = self::METHOD_BAKONG): WalletDeposit
     {
         if (! $user->canTransact()) {
             throw new AuthorizationException('Your account is not allowed to make deposits.');
@@ -79,7 +87,7 @@ class DepositService
                     'payment_method' => $method,
                     'payment_reference' => $number,
                     'status' => DepositStatus::Pending,
-                    'gateway_stage' => $method === self::METHOD_PAYWAY_LINK ? self::STAGE_QUEUED : null,
+                    'gateway_stage' => null,
                     'expires_at' => now()->addMinutes((int) config('topup.deposit.expire_minutes', 30)),
                 ])->save();
 
@@ -108,9 +116,10 @@ class DepositService
      */
     public function markPaid(int $depositId, string $abaTransactionId, ?CarbonInterface $paidAt = null): WalletDeposit
     {
+        // Stored in the aba_transaction_id column (named for the old gateway): now the Bakong transaction hash.
         $abaTransactionId = trim($abaTransactionId);
         if ($abaTransactionId === '') {
-            throw new InvalidArgumentException('ABA transaction id is required.');
+            throw new InvalidArgumentException('A payment transaction id is required.');
         }
 
         return DB::transaction(function () use ($depositId, $abaTransactionId, $paidAt) {
@@ -152,39 +161,6 @@ class DepositService
             ]);
 
             return $deposit;
-        });
-    }
-
-    /**
-     * Atomically claim a queued deposit for a gateway session.
-     * Returns false if it was already claimed, is no longer pending, or has expired.
-     */
-    public function claimSession(int $depositId): bool
-    {
-        return DB::transaction(function () use ($depositId) {
-            $deposit = WalletDeposit::query()->whereKey($depositId)->lockForUpdate()->first();
-
-            if (! $deposit
-                || $deposit->status !== DepositStatus::Pending
-                || $deposit->gateway_stage !== self::STAGE_QUEUED) {
-                return false;
-            }
-
-            if ($deposit->expires_at && $deposit->expires_at->isPast()) {
-                $deposit->forceFill([
-                    'status' => DepositStatus::Expired,
-                    'gateway_stage' => self::STAGE_EXPIRED,
-                ])->save();
-
-                return false;
-            }
-
-            $deposit->forceFill([
-                'status' => DepositStatus::Processing,
-                'gateway_stage' => self::STAGE_STARTING,
-            ])->save();
-
-            return true;
         });
     }
 

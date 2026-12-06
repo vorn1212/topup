@@ -1,6 +1,6 @@
 # Deploy guide: putting the shop on a real server
 
-Written for one Ubuntu 24.04 LTS server (a VPS) running everything: Nginx, PHP-FPM, MariaDB, the queue workers and the ABA PayWay browser workers.
+Written for one Ubuntu 24.04 LTS server (a VPS) running everything: Nginx, PHP-FPM, MariaDB and the queue worker.
 Follow the parts in order. Every command can be copied as it is, except words in CAPITAL LETTERS (YOUR_DOMAIN, YOUR_SERVER_IP ...), which you replace.
 
 Two users are used on the server:
@@ -16,10 +16,10 @@ To work as the app user, type `sudo -iu deploy`. Type `exit` to come back. Lines
 
 ## 0. What you need before you start
 
-- A VPS with Ubuntu 24.04 LTS. A reasonable first size is 2 vCPU and 4 GB RAM (every concurrent ABA payment session adds one Chromium browser, see part 14).
+- A VPS with Ubuntu 24.04 LTS. A reasonable first size is 2 vCPU and 2-4 GB RAM. For Bakong payment checks the server must reach the internet from a Cambodian address (part 7).
 - A domain name, with an **A record** pointing to the server's IP address.
 - A private repository on GitHub (or similar) for the code.
-- Your real values: ABA PayWay payment link, RechargeGames API key (and money on the RechargeGames balance), a mail service (part 12).
+- Your real values: Bakong account ID and Bakong Open API token, RechargeGames API key (and money on the RechargeGames balance), a mail service (part 12).
 - All tests green on your own computer: `php artisan test`.
 
 ---
@@ -213,22 +213,7 @@ npm ci
 npm run build
 ```
 
-The ABA PayWay worker needs Chromium and a few system libraries:
-
-```bash
-cd tools/payway-worker
-npm ci --omit=dev          # if it complains there is no lock file: npm install --omit=dev
-cd ../..
-exit                       # back to the admin user for the next line (it needs sudo)
-```
-
-As **admin**:
-
-```bash
-cd /var/www/topup/tools/payway-worker
-sudo env "PATH=$PATH" npx playwright install-deps chromium
-sudo -iu deploy bash -c 'cd /var/www/topup/tools/payway-worker && npx playwright install chromium'
-```
+Payments use Bakong KHQR: the site draws the QR itself and asks the Bakong Open API whether it was paid, so no browser or extra worker is needed.
 
 ---
 
@@ -241,15 +226,15 @@ cd /var/www/topup
 cp deploy/env/.env.production.example .env
 chmod 600 .env
 php artisan key:generate --force
-which node
 nano .env
 ```
 
 In `nano`: fill in every empty value and every `YOUR_DOMAIN`. Save with Ctrl+O, Enter, leave with Ctrl+X.
 
 - `DB_PASSWORD`: the password from part 4.
-- `PAYWAY_NODE_BINARY`: the path `which node` printed (normally `/usr/bin/node`).
-- `PAYWAY_LINK_URL`: your ABA PayWay payment link.
+- `BAKONG_ACCOUNT_ID`: the Bakong account that receives payments (like `yourname@aclb`).
+- `BAKONG_TOKEN`: your Bakong Open API token from https://api-bakong.nbc.gov.kh. It expires: renew it before then (`/admin/health` warns two weeks ahead). Bakong only answers requests from Cambodian internet addresses, so the server must be in Cambodia (or reach the internet through a Cambodian address).
+- `BAKONG_MERCHANT_NAME` / `BAKONG_MERCHANT_CITY`: what customers see in their bank app. Keep `BAKONG_FAKE=false`.
 - `MAIL_*`: part 12. You can come back to it.
 - `RECHARGEGAMES_API_KEY`: your key. Keep `RECHARGEGAMES_FAKE=false`. Keep `RECHARGEGAMES_WEBHOOK_SECRET` empty until part 13.
 - `GOOGLE_*`: only if you use Google sign-in. In the Google console add `https://YOUR_DOMAIN/auth/google/callback` as an allowed redirect.
@@ -358,7 +343,7 @@ sudo supervisorctl status
 sudo install -m 644 -o root -g root deploy/cron/topup.cron /etc/cron.d/topup
 ```
 
-`status` must show `topup:topup-default_00` and three `topup:topup-payway_00 ... _02`, all `RUNNING`. Wait two minutes, then **(as deploy)**:
+`status` must show `topup:topup-default_00` as `RUNNING`. Wait two minutes, then **(as deploy)**:
 
 ```bash
 cd /var/www/topup && php artisan ops:check
@@ -404,7 +389,7 @@ sudo mysql -e "DROP DATABASE topup_restore_test"
 
 You should see your users and the full list of tables.
 
-**Real restore after a disaster:** put the site in maintenance mode (`php artisan down`), load the backup into the live database (`gunzip -c FILE | mysql topup`), run `php artisan wallet:reconcile` (it proves every wallet equals its ledger), then `php artisan up`. Deposits made after the backup was taken are not in it: check them in ABA PayWay and add them by hand.
+**Real restore after a disaster:** put the site in maintenance mode (`php artisan down`), load the backup into the live database (`gunzip -c FILE | mysql topup`), run `php artisan wallet:reconcile` (it proves every wallet equals its ledger), then `php artisan up`. Deposits made after the backup was taken are not in it: check them in your Bakong/bank app and add them by hand.
 
 ---
 
@@ -435,7 +420,7 @@ Do these in order, and stop at the first thing that does not behave:
 
 1. **RechargeGames:** the real `RECHARGEGAMES_API_KEY` is in `.env`, `RECHARGEGAMES_FAKE=false`, and the RechargeGames balance has real money on it. Run `php artisan rechargegames:sync` and `php artisan rechargegames:check-balance`, then look at `/admin/provider`.
 2. **Webhook secret:** only set `RECHARGEGAMES_WEBHOOK_SECRET` after the https site works and you have set the webhook up on the RechargeGames side the way your Phase 8 notes describe. Until it is set the endpoint answers 404 on purpose.
-3. **Small real deposit:** make a deposit of `DEPOSIT_MIN` (1.00) as an ordinary customer and pay the QR with your own ABA app. Check: the page turns to "paid", the wallet balance went up by exactly that amount, and `/admin/deposits` and `/admin/transactions` show it once.
+3. **Small real deposit:** make a deposit of `DEPOSIT_MIN` (1.00) as an ordinary customer and pay the KHQR with your own banking app. Check: the page turns to "paid", the wallet balance went up by exactly that amount, and `/admin/deposits` and `/admin/transactions` show it once.
 4. **Small real order:** buy the cheapest product. Check the order completes and the RechargeGames balance dropped.
 5. **Failure paths:** let one QR expire without paying (the deposit must end as expired, no money added), and cancel/fail one order if you can do that safely (the wallet must be refunded once).
 6. **Health:** `php artisan ops:check --strict` passes with no WARN you cannot explain.
@@ -444,31 +429,13 @@ Keep `DEPOSIT_MAX` low for the first days and raise it later.
 
 ---
 
-## 14. How many customers can pay at the same time
+## 14. How payments are confirmed
 
-The number of payment QR sessions that can run at once is the `numprocs` of `topup-payway` in `/etc/supervisor/conf.d/topup.conf` (3 to start). Everyone beyond that waits in the queue and sees "High demand: N customer(s) ahead".
+Every payment gets its own KHQR for the exact amount. The site asks Bakong about it while the customer's page is open (every few seconds), and `php artisan bakong:check` runs every minute from the scheduler for customers who closed the page. There is no limit on how many customers can pay at the same time.
 
-Each session is a Chromium browser, so decide the number with a measurement, not a guess:
-
-1. Make 3 deposits at once so 3 browsers run, then on the server:
-   ```bash
-   ps -eo rss,args | grep -i '[c]hrom' | awk '{sum += $1} END {printf "%.0f MB used by browsers\n", sum/1024}'
-   free -m
-   ```
-   The first number is approximate (memory shared between browser processes is counted more than once), so the real use is a little lower. `free -m` shows what is really left.
-2. Divide: `MB used by browsers / 3` = MB per session.
-3. Workers you can afford = `(free RAM - a reserve for PHP, MariaDB and the system) / MB per session`. Keep a generous reserve (start with 1.5 GB) and watch `free -m` during real use.
-
-To change the number: edit `numprocs=` in the file (as admin: `sudo nano /etc/supervisor/conf.d/topup.conf`; also keep `deploy/supervisor/topup.conf` in git in step), then:
-
-```bash
-sudo supervisorctl update
-sudo supervisorctl status
-```
-
-For 20 at the same time you need a server with enough memory for 20 browsers, and you must test it with 20 real parallel deposits. I could not check whether ABA PayWay allows that many sessions from one server: test it, and raise the number step by step (3, 6, 10, 20).
-
-If you change `PAYWAY_SESSION_SECONDS`, keep the rule: `PAYWAY_SESSION_SECONDS` < `--timeout` of the payway worker < `DB_QUEUE_RETRY_AFTER`. `php artisan test` checks it.
+- Paid: the wallet is credited once (and a checkout order is placed). Bakong must report the payment to `BAKONG_ACCOUNT_ID`, in the same currency, for exactly the amount; anything else goes to review.
+- Not paid: the QR expires after `BAKONG_QR_MINUTES` (5), plus two minutes for a last-second payment.
+- Bakong cannot be asked (token expired, network, blocked address): the deposit waits; after 15 minutes past expiry it goes to review so staff check by hand. `/admin/health` shows the last error.
 
 ---
 
@@ -528,7 +495,7 @@ During maintenance mode callbacks to your site get a 503. Keep updates short and
 | 500 error page | `tail -n 50 /var/www/topup/storage/logs/laravel-*.log` (newest file) |
 | Pictures or logo missing | `ls -l /var/www/topup/public/storage` (the link), run `php artisan storage:link` as deploy |
 | Page still shows old design or old text after an update | `php artisan optimize:clear && php artisan optimize` as deploy |
-| Deposit stays on "preparing your payment QR" | `sudo supervisorctl status` (payway workers RUNNING?), `tail -n 80 /var/log/topup/worker-payway.log`, `php artisan queue:failed`, Chromium libraries: `sudo env "PATH=$PATH" npx playwright install-deps chromium` in `tools/payway-worker` |
+| Customer paid but the page never turns to "paid" | `/admin/health` (Bakong token expired? last check error?), `php artisan bakong:check`, `grep -i bakong storage/logs/laravel.log \| tail`. Bakong refuses requests from non-Cambodian addresses (HTTP 403). |
 | Same payment started twice | `DB_QUEUE_RETRY_AFTER` is smaller than the job time: keep the rule in part 14 |
 | 419 Page expired after login or on forms | `APP_URL` must be the https address, `SESSION_SECURE_COOKIE=true` only works over https; then `php artisan optimize` |
 | Mail does not arrive | `tail` the Laravel log; check `MAIL_*`, run the test in part 12; check spam; check the DNS records of the mail service |

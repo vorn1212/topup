@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Sent by the scheduler every minute to each queue the shop uses. When the queue worker handles it,
  * it leaves a timestamp. ops:check and /admin/health read that timestamp, so "the worker is not running"
- * (or "it does not read the payway queue") is noticed instead of silently losing deposits and orders.
+ * is noticed instead of silently losing deposits and orders.
  */
 class QueueHeartbeatJob implements ShouldQueue
 {

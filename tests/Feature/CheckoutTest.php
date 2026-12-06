@@ -3,13 +3,14 @@
 namespace Tests\Feature;
 
 use App\Jobs\PlaceCheckoutOrderJob;
-use App\Jobs\RunPayWayLinkSessionJob;
 use App\Models\Order;
 use App\Models\ProviderOrder;
 use App\Models\User;
 use App\Models\WalletDeposit;
 use App\Services\Payment\DepositService;
+use App\Support\Khqr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\MakesCatalog;
 use Tests\Concerns\MakesOrders;
@@ -24,7 +25,6 @@ class CheckoutTest extends TestCase
         parent::setUp();
 
         $this->setUpShop();
-        config(['payway_link.url' => 'https://payway.test/pay']);
     }
 
     private function checkout(array $extra = [])
@@ -56,10 +56,58 @@ class CheckoutTest extends TestCase
         $this->assertTrue(User::findOrFail($deposit->user_id)->isGuest());
         $this->assertSame(0, Order::count(), 'no order before the payment is confirmed');
 
-        Queue::assertPushed(RunPayWayLinkSessionJob::class);
         Queue::assertPushed(PlaceCheckoutOrderJob::class);
 
-        $this->get($this->url($deposit))->assertOk()->assertSee('123456789');
+        // The KHQR is ready at once: our account, the exact price, the deposit number as the bill number.
+        $this->assertSame('qr_ready', $deposit->gateway_stage);
+        $khqr = $deposit->metadata['bakong']['qr'];
+        $this->assertTrue(Khqr::hasValidCrc($khqr));
+        $this->assertSame('1.00', Khqr::parse($khqr)['54']);
+        $this->assertStringContainsString('topup@test', $khqr);
+        $this->assertStringContainsString($deposit->deposit_number, $khqr);
+
+        $this->get($this->url($deposit))->assertOk()->assertSee('123456789')->assertSee('KHQR');
+        $this->get($this->url($deposit, '/qr'))->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+    }
+
+    public function test_a_scanned_and_paid_khqr_places_the_order(): void
+    {
+        $this->checkout();
+        $deposit = $this->deposit();
+
+        $this->postJson($this->url($deposit, '/simulate'))->assertOk();
+        Cache::forget('bakong-check:'.$deposit->id); // the check spacing would otherwise wait 3 seconds
+
+        $json = $this->getJson($this->url($deposit, '/status'))->assertOk()->json('data');
+
+        $this->assertSame('paid', $json['status']);
+        $this->assertNotNull($json['order']);
+        $this->assertSame(1, Order::count());
+        $this->assertStringStartsWith('fake', (string) $this->deposit()->aba_transaction_id);
+    }
+
+    public function test_the_order_is_placed_by_the_background_job_when_the_page_was_closed(): void
+    {
+        $this->checkout();
+        $deposit = $this->deposit();
+
+        $this->postJson($this->url($deposit, '/simulate'))->assertOk();
+        Cache::forget('bakong-check:'.$deposit->id);
+
+        (new PlaceCheckoutOrderJob($deposit->id))->handle(app(\App\Services\Checkout\CheckoutService::class), app(\App\Services\Payment\BakongPaymentService::class));
+
+        $this->assertSame('paid', $this->deposit()->status->value);
+        $this->assertSame(1, Order::count());
+    }
+
+    public function test_payment_simulation_is_refused_outside_fake_mode(): void
+    {
+        $this->checkout();
+        $deposit = $this->deposit();
+
+        config(['bakong.fake' => false]);
+
+        $this->postJson($this->url($deposit, '/simulate'))->assertNotFound();
     }
 
     public function test_a_wrong_token_finds_nothing(): void

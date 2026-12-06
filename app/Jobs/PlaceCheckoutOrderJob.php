@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\DepositStatus;
 use App\Models\WalletDeposit;
 use App\Services\Checkout\CheckoutService;
+use App\Services\Payment\BakongPaymentService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -30,13 +31,16 @@ class PlaceCheckoutOrderJob implements ShouldQueue
         return now()->addMinutes(75);
     }
 
-    public function handle(CheckoutService $checkout): void
+    public function handle(CheckoutService $checkout, BakongPaymentService $bakong): void
     {
         $deposit = WalletDeposit::query()->find($this->depositId);
 
         if (! $deposit) {
             return;
         }
+
+        // The customer may have closed the page: ask Bakong here too.
+        $deposit = $bakong->check($deposit);
 
         if ($deposit->status === DepositStatus::Paid) {
             $checkout->placeOrder($deposit->id);

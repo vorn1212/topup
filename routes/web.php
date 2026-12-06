@@ -57,6 +57,8 @@ Route::middleware(SetLocale::class)->group(function () {
             Route::get('/', [CheckoutController::class, 'show'])->name('checkout.show');
             Route::get('/status', [CheckoutController::class, 'status'])->middleware('throttle:120,1')->name('checkout.status');
             Route::get('/qr', [CheckoutController::class, 'qr'])->middleware('throttle:120,1')->name('checkout.qr');
+            // Local testing only: answers 404 unless BAKONG_FAKE is on outside production.
+            Route::post('/simulate', [CheckoutController::class, 'simulate'])->middleware('throttle:20,1')->name('checkout.simulate');
         });
     // Player ID check (open to visitors; it calls the provider, so it is throttled per address and cached).
     Route::post('/games/{slug}/validate-player', PlayerValidationController::class)
@@ -83,6 +85,9 @@ Route::middleware(SetLocale::class)->group(function () {
         Route::get('/wallet/deposit/{depositNumber}/qr', [DepositController::class, 'qr'])
             ->middleware('throttle:90,1')
             ->name('wallet.deposit.qr');
+        Route::post('/wallet/deposit/{depositNumber}/simulate', [DepositController::class, 'simulate'])
+            ->middleware('throttle:20,1')
+            ->name('wallet.deposit.simulate');
 
         // Orders. Placing one needs an active account; viewing your own history never does.
         Route::post('/orders', [OrderController::class, 'store'])

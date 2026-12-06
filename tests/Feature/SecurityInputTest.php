@@ -199,7 +199,7 @@ class SecurityInputTest extends TestCase
         $this->actingAs($this->customer)->post('/wallet/deposit', ['amount' => '10.50'])->assertSessionHasNoErrors();
 
         $this->assertSame(1, WalletDeposit::count());
-        $this->assertSame('pending', WalletDeposit::firstOrFail()->getRawOriginal('status'));
+        $this->assertSame('processing', WalletDeposit::firstOrFail()->getRawOriginal('status'), 'QR shown, not paid');
         $this->assertSame(0, bccomp($this->customerBalance(), '20', 4), 'a deposit only adds money after the payment is confirmed');
     }
 
@@ -262,9 +262,9 @@ class SecurityInputTest extends TestCase
         }
     }
 
-    public function test_the_payment_link_is_never_shown_to_the_customer(): void
+    public function test_the_bakong_token_is_never_shown_to_the_customer(): void
     {
-        config(['payway_link.url' => 'https://link.payway.example/pay-secret-9271']);
+        config(['bakong.token' => 'pay-secret-9271']);
 
         $location = $this->actingAs($this->customer)->post('/wallet/deposit', ['amount' => '10'])->assertRedirect()->headers->get('Location');
         $deposit = WalletDeposit::firstOrFail();

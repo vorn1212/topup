@@ -29,6 +29,9 @@ Schedule::command('rechargegames:check-balance')
     ->withoutOverlapping(10)
     ->when(fn () => filled(config('rechargegames.api_key')) && ! config('rechargegames.fake'));
 
+// Bakong KHQR: confirm payments of customers who closed the page, and expire unpaid QR codes.
+Schedule::command('bakong:check')->everyMinute()->withoutOverlapping(5);
+
 // Tell staff once about every order that is waiting for a manual decision.
 Schedule::command('ops:alert')->everyFiveMinutes()->withoutOverlapping(5);
 
@@ -37,7 +40,5 @@ Schedule::command('ops:alert')->everyFiveMinutes()->withoutOverlapping(5);
 Schedule::call(function () {
     Cache::put('ops:scheduler-heartbeat', now()->getTimestamp(), now()->addHour());
 
-    foreach (array_unique(['default', (string) config('payway_link.queue', 'payway')]) as $queue) {
-        QueueHeartbeatJob::dispatch($queue)->onQueue($queue);
-    }
+    QueueHeartbeatJob::dispatch('default')->onQueue('default');
 })->name('ops-heartbeat')->everyMinute();

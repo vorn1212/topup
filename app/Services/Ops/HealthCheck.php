@@ -6,11 +6,11 @@ use App\Enums\ProviderOrderStatus;
 use App\Jobs\QueueHeartbeatJob;
 use App\Models\ProviderOrder;
 use App\Models\User;
+use App\Services\Payment\BakongPaymentService;
 use App\Services\TopUp\ProviderBalanceMonitor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -76,8 +76,9 @@ final class HealthCheck
             ['webhook', 'Provider (RechargeGames)', 'Webhook', 'checkWebhook'],
             ['orders', 'Provider (RechargeGames)', 'Orders needing attention', 'checkOrders'],
 
-            ['payway_url', 'Deposits (ABA PayWay)', 'Payment link', 'checkPayWayUrl'],
-            ['payway_worker', 'Deposits (ABA PayWay)', 'Payment worker', 'checkPayWayWorker'],
+            ['bakong_account', 'Payments (Bakong KHQR)', 'Receiving account', 'checkBakongAccount'],
+            ['bakong_token', 'Payments (Bakong KHQR)', 'API token', 'checkBakongToken'],
+            ['bakong_api', 'Payments (Bakong KHQR)', 'Payment checks', 'checkBakongApi'],
 
             ['session', 'Security', 'Session cookie', 'checkSessionCookie'],
             ['public_folder', 'Security', 'Public folder', 'checkPublicFolder'],
@@ -308,7 +309,7 @@ final class HealthCheck
             return [$this->bad(), 'Cannot tell: the scheduler is not running, so no test jobs are sent to the queue.'];
         }
 
-        $queues = array_values(array_unique(['default', (string) config('payway_link.queue', 'payway')]));
+        $queues = ['default'];
         $stopped = [];
 
         foreach ($queues as $queue) {
@@ -441,34 +442,74 @@ final class HealthCheck
     // ------------------------------------------------------------ payments
 
     /** @return array{0:string,1:string} */
-    private function checkPayWayUrl(): array
+    private function checkBakongAccount(): array
     {
-        return blank(config('payway_link.url'))
-            ? [$this->bad(), 'PAYWAY_LINK_URL is empty, so customers cannot deposit.']
-            : [self::PASS, 'Set (it is never shown to customers).'];
+        $account = (string) config('bakong.account_id');
+
+        if ($account === '') {
+            return [$this->bad(), 'BAKONG_ACCOUNT_ID is empty, so customers cannot pay.'];
+        }
+
+        if (! preg_match('/^[A-Za-z0-9._\-]{1,32}@[A-Za-z0-9._\-]{1,32}$/', $account)) {
+            return [$this->bad(), 'BAKONG_ACCOUNT_ID must look like name@bank.'];
+        }
+
+        if (config('bakong.fake')) {
+            return $this->production()
+                ? [$this->bad(), 'BAKONG_FAKE=true in production. It is ignored here, but switch it off.']
+                : [self::WARN, 'BAKONG_FAKE=true: payments are simulated, no real money is checked.'];
+        }
+
+        return [self::PASS, 'Payments go to '.$account.'.'];
     }
 
     /** @return array{0:string,1:string} */
-    private function checkPayWayWorker(): array
+    private function checkBakongToken(): array
     {
-        $worker = (string) config('payway_link.worker_path');
+        $token = (string) config('bakong.token');
 
-        if ($worker === '' || ! is_file($worker)) {
-            return [$this->bad(), 'The payment worker script was not found (tools/payway-worker/worker.js).'];
+        if ($token === '') {
+            return BakongPaymentService::fakeMode()
+                ? [self::WARN, 'BAKONG_TOKEN is empty (fine while BAKONG_FAKE is on locally).']
+                : [$this->bad(), 'BAKONG_TOKEN is empty, so payments cannot be confirmed.'];
         }
 
-        if (! is_dir(dirname($worker).'/node_modules/playwright')) {
-            return [$this->bad(), 'Playwright is not installed. Run "npm install" inside tools/payway-worker, then install its browser.'];
+        // The token is a JWT: read its expiry without trusting anything else in it.
+        $parts = explode('.', $token);
+        $claims = count($parts) === 3 ? json_decode((string) base64_decode(strtr($parts[1], '-_', '+/'), true), true) : null;
+        $exp = is_array($claims) && is_numeric($claims['exp'] ?? null) ? (int) $claims['exp'] : null;
+
+        if ($exp === null) {
+            return [self::WARN, 'Set, but its expiry date cannot be read. Renew it at api-bakong.nbc.gov.kh before it runs out.'];
         }
 
-        $node = (string) (config('payway_link.node_binary') ?: 'node');
-        $result = Process::timeout(5)->run([$node, '--version']);
+        $days = (int) floor(($exp - now()->getTimestamp()) / 86400);
 
-        if (! $result->successful()) {
-            return [$this->bad(), 'Node.js could not be started (PAYWAY_NODE_BINARY="'.$node.'"). Install Node.js 18 or newer.'];
+        if ($days < 0) {
+            return [$this->bad(), 'The token EXPIRED on '.date('Y-m-d', $exp).'. Payments cannot be confirmed: renew it at api-bakong.nbc.gov.kh.'];
         }
 
-        return [self::PASS, 'Node '.trim($result->output()).' and the worker are ready.'];
+        return $days < 14
+            ? [self::WARN, "The token expires in {$days} day(s), on ".date('Y-m-d', $exp).'. Renew it at api-bakong.nbc.gov.kh.']
+            : [self::PASS, 'Valid until '.date('Y-m-d', $exp).'.'];
+    }
+
+    /** @return array{0:string,1:string} */
+    private function checkBakongApi(): array
+    {
+        $ok = Cache::get(BakongPaymentService::LAST_OK_KEY);
+        $error = Cache::get(BakongPaymentService::LAST_ERROR_KEY);
+        $errorAt = is_array($error) ? (int) ($error['at'] ?? 0) : 0;
+
+        if ($errorAt > 0 && $errorAt > (int) $ok && $this->age($errorAt) < 3600) {
+            return [$this->bad(), 'The last payment check failed '.$this->human($this->age($errorAt)).' ago: '.($error['message'] ?? 'unknown error').' (Bakong only answers requests from Cambodian addresses.)'];
+        }
+
+        if ($ok === null) {
+            return [self::PASS, 'No payment has been checked yet.'];
+        }
+
+        return [self::PASS, 'Bakong answered '.$this->human($this->age((int) $ok)).' ago.'];
     }
 
     // ------------------------------------------------------------ security

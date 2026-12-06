@@ -15,28 +15,6 @@
             padding: max(env(safe-area-inset-top), .75rem) .75rem max(env(safe-area-inset-bottom), .75rem);
             text-align: center;
         }
-        /* Desktop / tablet: QR is about 50% of the screen height */
-        .qr-img {
-            display: block;
-            width: auto;
-            height: 50vh;
-            max-width: 92vw;
-            object-fit: contain;
-        }
-        /* Phones (portrait): bigger, up to 92% of the width */
-        @media (max-width: 639px) {
-            .qr-img { height: 60vh; }
-        }
-        /* Phones held sideways: use the available height */
-        @media (orientation: landscape) and (max-height: 520px) {
-            .qr-img { height: 72vh; }
-        }
-        /* Mobile browsers with a moving address bar */
-        @supports (height: 1dvh) {
-            .qr-img { height: 50dvh; }
-            @media (max-width: 639px) { .qr-img { height: 60dvh; } }
-            @media (orientation: landscape) and (max-height: 520px) { .qr-img { height: 72dvh; } }
-        }
     </style>
 
     <div class="py-8">
@@ -57,8 +35,7 @@
                 {{-- Preparing --}}
                 <div id="view-wait">
                     <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div>
-                    <p class="mt-2 text-sm text-indigo-600">{{ __('Preparing your payment QR. This takes a few seconds…') }}</p>
-                    <p id="queue-note" class="hidden mt-2 text-sm text-indigo-600"></p>
+                    <p class="mt-2 text-sm text-indigo-600">{{ __('Loading your payment QR…') }}</p>
                 </div>
 
                 {{-- Paid --}}
@@ -98,20 +75,18 @@
     {{-- QR: full-screen overlay so the code can be as large as possible --}}
     <div id="view-qr" class="hidden fixed inset-0 z-50 overflow-y-auto bg-white">
         <div class="qr-wrap">
-            <p class="text-base text-gray-600">
-                {{ __('Scan to pay') }}
-                <strong class="text-indigo-600">{{ \App\Support\Money::format((string) $deposit->amount, $deposit->currency) }}</strong>
-            </p>
+            @include('payments._khqr-card', ['deposit' => $deposit])
             <p class="text-sm text-gray-500">
                 {{ __('Expires in') }} <strong id="countdown" class="text-gray-900">--:--</strong>
             </p>
 
-            <img id="qr-img" class="qr-img" alt="{{ __('ABA KHQR payment code') }}" />
-
             <p class="text-xs text-gray-500">
-                {{ __('Raise your screen brightness if the scan is slow.') }}<br>
+                {{ __('Scan with any Cambodian banking app (ABA, ACLEDA, Wing, Bakong and more).') }}<br>
                 {{ __('Keep this page open. Your wallet is credited automatically after payment.') }}
             </p>
+            @if ($simulateUrl)
+                @include('payments._simulate-button', ['url' => $simulateUrl])
+            @endif
             <a href="{{ route('wallet.deposit.create') }}" class="text-xs text-indigo-600 hover:underline">← {{ __('Back') }}</a>
         </div>
     </div>
@@ -120,7 +95,6 @@
         (function () {
             const t = @js([
                 'expired' => __('expired'),
-                'queue' => __('High demand: :count customer(s) ahead of you. Please keep this page open.'),
             ]);
             const box = document.getElementById('deposit-box');
             const statusUrl = box.dataset.statusUrl;
@@ -177,17 +151,6 @@
 
             function handle(d) {
                 switch (d.stage) {
-                    case 'queued':
-                    case 'starting':
-                        show('wait');
-                        var note = document.getElementById('queue-note');
-                        if (d.stage === 'queued' && d.queue_position > 1) {
-                            note.textContent = t.queue.replace(':count', d.queue_position - 1);
-                            note.classList.remove('hidden');
-                        } else {
-                            note.classList.add('hidden');
-                        }
-                        break;
                     case 'qr_ready':
                         if (d.qr_url) {
                             if (!qrLoaded) {

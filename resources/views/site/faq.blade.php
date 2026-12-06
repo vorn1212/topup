@@ -6,7 +6,7 @@
         [__('Where do I find my Player ID and Server ID?'), __('Open the game and look at your profile or avatar. Your Player ID, and your Server ID or Zone ID if the game has one, are shown there. Enter them exactly as shown.')],
         [__('I entered the wrong ID. Can I get it back?'), __('A top-up goes to the ID you enter and cannot be taken back, so please check it before you pay. For many games the page shows the player name, so confirm it is yours.')],
         [__('What happens if my order fails?'), __('If an order cannot be completed, the amount is refunded to your wallet automatically. You can see it in your Orders and Wallet history.')],
-        [__('Is it safe to top up here?'), __('Yes. We never ask for your game password, only your Player ID. Deposits are processed by ABA PayWay.')],
+        [__('Is it safe to top up here?'), __('Yes. We never ask for your game password, only your Player ID. You pay by Bakong KHQR from your own banking app.')],
         [__('Do I need an account?'), __('Yes. An account keeps your wallet and order history safe, so you can check your orders at any time.')],
         [__('How do I contact support?'), __('Use the Contact Us page or the Telegram and Facebook buttons at the bottom of the page. We reply as fast as we can.')],
     ];

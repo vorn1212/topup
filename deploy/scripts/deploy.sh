@@ -44,18 +44,6 @@ composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci --no-audit --no-fund
 npm run build
 
-if [ -f tools/payway-worker/package.json ]; then
-    (
-        cd tools/payway-worker
-        if [ -f package-lock.json ]; then
-            npm ci --omit=dev --no-audit --no-fund
-        else
-            npm install --omit=dev --no-audit --no-fund
-        fi
-        npx playwright install chromium
-    )
-fi
-
 $PHP artisan migrate --force
 
 if [ ! -L public/storage ]; then

@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
-use App\Contracts\PayWaySessionRunner;
+use App\Contracts\BakongGateway;
 use App\Contracts\TopUpProvider;
 use App\Enums\UserRole;
 use App\Models\User;
-use App\Services\Payment\NodeSessionRunner;
+use App\Services\Payment\BakongClient;
+use App\Services\Payment\BakongPaymentService;
+use App\Services\Payment\FakeBakongGateway;
 use App\Services\TopUp\FakeTopUpProvider;
 use App\Services\TopUp\RechargeGamesService;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -21,7 +23,12 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(PayWaySessionRunner::class, NodeSessionRunner::class);
+        // Fake Bakong payments can NEVER be used outside local/testing, whatever .env says.
+        $this->app->bind(BakongGateway::class, function ($app) {
+            return BakongPaymentService::fakeMode()
+                ? $app->make(FakeBakongGateway::class)
+                : $app->make(BakongClient::class);
+        });
 
         // The fake provider can NEVER be used outside local/testing, whatever .env says.
         $this->app->bind(TopUpProvider::class, function ($app) {

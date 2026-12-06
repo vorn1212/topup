@@ -12,8 +12,8 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\WalletDeposit;
 use App\Services\Checkout\CheckoutService;
+use App\Services\Payment\BakongPaymentService;
 use App\Services\Payment\DepositService;
-use App\Services\Payment\PayWayLinkService;
 use App\Services\TopUp\PlayerFields;
 use App\Services\TopUp\ProviderBalanceMonitor;
 use App\Support\ApiResponse;
@@ -22,9 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Top up without an account: enter the player details, scan the QR, the top-up starts after payment. */
 class CheckoutController extends Controller
@@ -53,7 +51,7 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', 'Ordering is temporarily unavailable. Please try again later.');
         }
 
-        if (blank(config('payway_link.url'))) {
+        if (! BakongPaymentService::ready()) {
             return back()->withInput()->with('error', 'Payments are temporarily unavailable. Please try again later.');
         }
 
@@ -123,18 +121,13 @@ class CheckoutController extends Controller
                     ->all(),
             ],
             'statusUrl' => route('checkout.status', [$depositNumber, $token]),
+            'simulateUrl' => BakongPaymentService::fakeMode() ? route('checkout.simulate', [$depositNumber, $token]) : null,
         ]);
     }
 
-    public function status(string $depositNumber, string $token, DepositService $deposits, CheckoutService $checkout): JsonResponse
+    public function status(string $depositNumber, string $token, BakongPaymentService $bakong, CheckoutService $checkout): JsonResponse
     {
-        $deposit = $this->find($depositNumber, $token);
-
-        if ($deposit->gateway_stage === DepositService::STAGE_QUEUED && $deposit->expires_at?->isPast()) {
-            $deposit = $deposits->transition($deposit->id, DepositStatus::Expired, [
-                'gateway_stage' => DepositService::STAGE_EXPIRED,
-            ]);
-        }
+        $deposit = $bakong->check($this->find($depositNumber, $token));
 
         // Paid: start the top-up now instead of waiting for the background job.
         if ($deposit->status === DepositStatus::Paid) {
@@ -146,16 +139,6 @@ class CheckoutController extends Controller
 
         $qrValid = $deposit->gateway_stage === DepositService::STAGE_QR_READY
             && $deposit->qr_expires_at?->isFuture();
-
-        $position = null;
-        if ($deposit->gateway_stage === DepositService::STAGE_QUEUED) {
-            $position = 1 + WalletDeposit::query()
-                ->where('payment_method', DepositService::METHOD_PAYWAY_LINK)
-                ->where('gateway_stage', DepositService::STAGE_QUEUED)
-                ->where('expires_at', '>', now())
-                ->where('id', '<', $deposit->id)
-                ->count();
-        }
 
         $order = null;
         if (! empty($c['order_number'])) {
@@ -179,28 +162,29 @@ class CheckoutController extends Controller
             'stage' => $deposit->gateway_stage,
             'qr_url' => $qrValid ? route('checkout.qr', [$depositNumber, $token]) : null,
             'seconds_left' => $qrValid ? max(0, (int) now()->diffInSeconds($deposit->qr_expires_at, false)) : null,
-            'queue_position' => $position,
             'order' => $order,
             'problem' => ! empty($c['error']),
         ]);
     }
 
-    public function qr(string $depositNumber, string $token): BinaryFileResponse|Response
+    public function qr(string $depositNumber, string $token, BakongPaymentService $bakong): Response
     {
         $deposit = $this->find($depositNumber, $token);
 
-        abort_unless(
-            $deposit->gateway_stage === DepositService::STAGE_QR_READY && $deposit->qr_expires_at?->isFuture(),
-            404
-        );
+        abort_unless($bakong->isOpen($deposit) && $deposit->qr_expires_at?->isFuture(), 404);
 
-        $path = PayWayLinkService::qrPath($deposit->deposit_number);
-        abort_unless(Storage::disk('local')->exists($path), 404);
-
-        return response()->file(Storage::disk('local')->path($path), [
-            'Content-Type' => 'image/png',
+        return response($bakong->qrSvg($deposit), 200, [
+            'Content-Type' => 'image/svg+xml',
             'Cache-Control' => 'no-store, private',
         ]);
+    }
+
+    /** Local testing only (BAKONG_FAKE=true, never in production): act as if the customer paid. */
+    public function simulate(string $depositNumber, string $token, BakongPaymentService $bakong): JsonResponse
+    {
+        $bakong->simulatePayment($this->find($depositNumber, $token));
+
+        return ApiResponse::success(['simulated' => true]);
     }
 
     /** The page address holds a long random token: without it the payment cannot be found. */
@@ -221,13 +205,9 @@ class CheckoutController extends Controller
         }
 
         return WalletDeposit::query()
-            ->where('payment_method', DepositService::METHOD_PAYWAY_LINK)
-            ->whereIn('gateway_stage', [
-                DepositService::STAGE_QUEUED,
-                DepositService::STAGE_STARTING,
-                DepositService::STAGE_QR_READY,
-            ])
-            ->where('expires_at', '>', now())
+            ->where('payment_method', DepositService::METHOD_BAKONG)
+            ->where('gateway_stage', DepositService::STAGE_QR_READY)
+            ->where('qr_expires_at', '>', now())
             ->get(['id', 'metadata'])
             ->filter(fn ($d) => ($d->metadata['checkout']['ip'] ?? null) === $ip)
             ->count();

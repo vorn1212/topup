@@ -7,7 +7,6 @@ use App\Exceptions\OrderRejectedException;
 use App\Exceptions\PriceChangedException;
 use App\Enums\DepositStatus;
 use App\Jobs\PlaceCheckoutOrderJob;
-use App\Jobs\RunPayWayLinkSessionJob;
 use App\Models\Game;
 use App\Models\Order;
 use App\Models\Product;
@@ -15,7 +14,7 @@ use App\Models\User;
 use App\Models\WalletDeposit;
 use App\Notifications\CheckoutOrderFailedNotification;
 use App\Services\Notifications\StaffNotifier;
-use App\Services\Payment\DepositService;
+use App\Services\Payment\BakongPaymentService;
 use App\Services\TopUp\OrderService;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Pay-by-QR checkout. The customer pays the exact price of one package by ABA QR; when the payment is
+ * Pay-by-QR checkout. The customer pays the exact price of one package by Bakong KHQR; when the payment is
  * confirmed the money lands in the wallet of the paying account and the order is placed from it.
  * A visitor without an account gets a one-off hidden account that holds only this payment and order.
  */
@@ -34,7 +33,7 @@ class CheckoutService
     private const RETRY_MINUTES = 10;
 
     public function __construct(
-        private readonly DepositService $deposits,
+        private readonly BakongPaymentService $bakong,
         private readonly OrderService $orders,
     ) {
     }
@@ -49,13 +48,7 @@ class CheckoutService
         // A package can cost less than the normal minimum deposit: this payment is exactly the package price.
         config(['topup.deposit.min' => '0.01']);
 
-        $deposit = $this->deposits->create(
-            $user,
-            Money::normalize((string) $product->selling_price),
-            DepositService::METHOD_PAYWAY_LINK,
-        );
-
-        $deposit->metadata = array_merge($deposit->metadata ?? [], ['checkout' => [
+        $deposit = $this->bakong->open($user, Money::normalize((string) $product->selling_price), ['checkout' => [
             'token' => Str::random(40),
             'game' => $game->slug,
             'game_name' => $game->name,
@@ -65,11 +58,9 @@ class CheckoutService
             'ip' => $ip,
             'guest' => $this->isGuest($user),
         ]]);
-        $deposit->save();
 
-        RunPayWayLinkSessionJob::dispatch($deposit->id);
-        // Places the order even if the customer closes the page after paying.
-        PlaceCheckoutOrderJob::dispatch($deposit->id)->delay(now()->addSeconds(15));
+        // Watches Bakong and places the order even if the customer closes the page after paying.
+        PlaceCheckoutOrderJob::dispatch($deposit->id)->delay(now()->addSeconds(10));
 
         return $deposit;
     }

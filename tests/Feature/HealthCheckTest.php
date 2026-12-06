@@ -71,7 +71,14 @@ class HealthCheckTest extends TestCase
     {
         $this->beat();
         $this->beat(QueueHeartbeatJob::key('default'));
-        $this->beat(QueueHeartbeatJob::key((string) config('payway_link.queue', 'payway')));
+    }
+
+    /** A Bakong-style token: a JWT whose payload carries the expiry. */
+    private function jwt(int $exp): string
+    {
+        $part = fn (array $data) => rtrim(strtr(base64_encode((string) json_encode($data)), '+/', '-_'), '=');
+
+        return $part(['alg' => 'HS256', 'typ' => 'JWT']).'.'.$part(['data' => ['id' => 'x'], 'exp' => $exp]).'.c2lnbmF0dXJl';
     }
 
     // ---------------------------------------------------------------- structure
@@ -260,26 +267,22 @@ class HealthCheckTest extends TestCase
         $this->assertSame(HealthCheck::FAIL, $this->level('workers'));
     }
 
-    public function test_a_worker_that_ignores_the_payway_queue_is_detected(): void
+    public function test_a_running_default_worker_is_enough(): void
     {
         $this->production();
         $this->beat();
         $this->beat(QueueHeartbeatJob::key('default'));
 
-        $result = $this->check('workers');
-
-        $this->assertSame(HealthCheck::FAIL, $result['level']);
-        $this->assertStringContainsString((string) config('payway_link.queue', 'payway'), $result['message']);
+        $this->assertSame(HealthCheck::PASS, $this->level('workers'));
     }
 
     public function test_the_heartbeat_job_leaves_a_timestamp_for_its_queue(): void
     {
-        $this->assertNull(Cache::get(QueueHeartbeatJob::key('payway')));
-
-        (new QueueHeartbeatJob('payway'))->handle();
-
-        $this->assertEqualsWithDelta(now()->getTimestamp(), (int) Cache::get(QueueHeartbeatJob::key('payway')), 5);
         $this->assertNull(Cache::get(QueueHeartbeatJob::key('default')));
+
+        (new QueueHeartbeatJob('default'))->handle();
+
+        $this->assertEqualsWithDelta(now()->getTimestamp(), (int) Cache::get(QueueHeartbeatJob::key('default')), 5);
     }
 
     public function test_the_scheduler_runs_the_heartbeat_every_minute(): void
@@ -344,40 +347,58 @@ class HealthCheckTest extends TestCase
 
     // ---------------------------------------------------------------- payments
 
-    public function test_payway_worker_checks(): void
+    public function test_bakong_account_checks(): void
     {
-        config(['payway_link.url' => '']);
-        $this->assertSame(HealthCheck::WARN, $this->level('payway_url'));
+        config(['bakong.fake' => false]);
 
-        config(['payway_link.url' => 'https://link.payway.example/pay-secret-777']);
-        $result = $this->check('payway_url');
-        $this->assertSame(HealthCheck::PASS, $result['level']);
-        $this->assertStringNotContainsString('pay-secret-777', $result['message']);
+        config(['bakong.account_id' => '']);
+        $this->assertSame(HealthCheck::WARN, $this->level('bakong_account'));
 
-        // Worker script missing.
-        config(['payway_link.worker_path' => base_path('storage/does-not-exist/worker.js')]);
-        $this->assertSame(HealthCheck::WARN, $this->level('payway_worker'));
+        config(['bakong.account_id' => 'not an account']);
+        $this->assertSame(HealthCheck::WARN, $this->level('bakong_account'));
 
-        // Script there, but Playwright is not installed.
-        $this->tempDir = storage_path('framework/testing-health-'.uniqid());
-        File::ensureDirectoryExists($this->tempDir);
-        File::put($this->tempDir.'/worker.js', '// worker');
-        config(['payway_link.worker_path' => $this->tempDir.'/worker.js']);
-        $this->assertSame(HealthCheck::WARN, $this->level('payway_worker'));
+        config(['bakong.account_id' => 'shop@aclb']);
+        $this->assertSame(HealthCheck::PASS, $this->level('bakong_account'));
 
-        // Playwright installed, Node answers.
-        File::ensureDirectoryExists($this->tempDir.'/node_modules/playwright');
-        Process::fake(['*' => Process::result(output: "v20.11.0\n")]);
-        $result = $this->check('payway_worker');
-        $this->assertSame(HealthCheck::PASS, $result['level']);
-        $this->assertStringContainsString('v20.11.0', $result['message']);
-
-        // Node cannot start.
-        Process::fake(['*' => Process::result(errorOutput: 'not found', exitCode: 127)]);
-        $this->assertSame(HealthCheck::WARN, $this->level('payway_worker'));
+        config(['bakong.fake' => true]);
+        $this->assertSame(HealthCheck::WARN, $this->level('bakong_account'));
 
         $this->production();
-        $this->assertSame(HealthCheck::FAIL, $this->level('payway_worker'));
+        $this->assertSame(HealthCheck::FAIL, $this->level('bakong_account'), 'Fake payments switched on in production.');
+    }
+
+    public function test_bakong_token_expiry_is_read_and_the_token_never_shown(): void
+    {
+        config(['bakong.fake' => false]);
+
+        config(['bakong.token' => '']);
+        $this->assertSame(HealthCheck::WARN, $this->level('bakong_token'));
+
+        $valid = $this->jwt(now()->addDays(60)->getTimestamp());
+        config(['bakong.token' => $valid]);
+        $result = $this->check('bakong_token');
+        $this->assertSame(HealthCheck::PASS, $result['level']);
+        $this->assertStringNotContainsString($valid, $result['message']);
+
+        config(['bakong.token' => $this->jwt(now()->addDays(5)->getTimestamp())]);
+        $this->assertSame(HealthCheck::WARN, $this->level('bakong_token'));
+
+        config(['bakong.token' => $this->jwt(now()->subDay()->getTimestamp())]);
+        $this->production();
+        $this->assertSame(HealthCheck::FAIL, $this->level('bakong_token'));
+    }
+
+    public function test_a_failing_bakong_check_is_reported(): void
+    {
+        $this->assertSame(HealthCheck::PASS, $this->level('bakong_api'));
+
+        Cache::put(\App\Services\Payment\BakongPaymentService::LAST_ERROR_KEY, ['at' => now()->getTimestamp(), 'message' => 'HTTP 403'], now()->addDay());
+        $result = $this->check('bakong_api');
+        $this->assertSame(HealthCheck::WARN, $result['level']);
+        $this->assertStringContainsString('HTTP 403', $result['message']);
+
+        Cache::put(\App\Services\Payment\BakongPaymentService::LAST_OK_KEY, now()->getTimestamp() + 1, now()->addDay());
+        $this->assertSame(HealthCheck::PASS, $this->level('bakong_api'));
     }
 
     // ---------------------------------------------------------------- money
@@ -444,7 +465,7 @@ class HealthCheckTest extends TestCase
         config([
             'rechargegames.api_key' => 'fz-secret-key-424242',
             'rechargegames.webhook_secret' => 'whsec-424242',
-            'payway_link.url' => 'https://link.payway.example/pay-secret-424242',
+            'bakong.token' => 'pay-secret-424242',
         ]);
 
         $this->artisan('ops:check')
@@ -476,7 +497,7 @@ class HealthCheckTest extends TestCase
         config([
             'rechargegames.api_key' => 'fz-secret-key-424242',
             'rechargegames.webhook_secret' => 'whsec-424242',
-            'payway_link.url' => 'https://link.payway.example/pay-secret-424242',
+            'bakong.token' => 'pay-secret-424242',
             'app.key' => 'base64:'.base64_encode(str_repeat('k', 32)),
         ]);
 
