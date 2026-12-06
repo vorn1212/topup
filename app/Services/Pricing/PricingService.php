@@ -138,10 +138,18 @@ class PricingService
 
             $this->assertLossAllowed($admin, $confirmLoss, $newSelling, $newCost);
 
+            // Reaching here with a loss means a super admin confirmed it: that is a promotion approved at this cost.
+            $oldApproved = $locked->loss_approved_cost === null ? null : Money::normalize((string) $locked->loss_approved_cost);
+            $newApproved = Money::cmp($newSelling, $newCost) < 0 ? $newCost : null;
+
             if (Money::cmp($oldCost, $newCost) === 0
                 && Money::cmp($oldSelling, $newSelling) === 0
                 && $oldType === $type
                 && Money::cmp($oldValue, $newValue) === 0) {
+                if ($oldApproved !== $newApproved) {
+                    $locked->forceFill(['loss_approved_cost' => $newApproved])->save();
+                }
+
                 return $locked;
             }
 
@@ -150,6 +158,7 @@ class PricingService
                 'markup_type' => $type,
                 'markup_value' => $newValue,
                 'selling_price' => $newSelling,
+                'loss_approved_cost' => $newApproved,
             ])->save();
 
             $history = new ProductPriceHistory;
@@ -213,7 +222,8 @@ class PricingService
      * Apply a new provider cost reported by the supplier.
      *
      * Never throws for a loss: the cost is a fact. Markup modes follow the cost; a fixed price
-     * stays as it is and may end up below cost (flagged in admin, and refused at order time).
+     * stays as it is and may end up below cost (flagged in admin, and refused at order time unless it is an
+     * approved promotion and the new cost is no higher than the cost the promotion was approved at).
      */
     public function syncCost(Product $product, string $cost, string $reason = 'Provider cost sync'): Product
     {

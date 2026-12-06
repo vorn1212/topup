@@ -31,6 +31,19 @@
                         <div><p class="text-gray-500">Status</p><x-status-badge :status="$product->status->value" /></div>
                     </div>
 
+                    @if ($product->isApprovedPromotion())
+                        <p class="mt-4 rounded bg-yellow-50 p-3 text-sm text-yellow-800">
+                            Promotion: sold below cost with super admin approval at a provider cost of
+                            {{ \App\Support\Money::display((string) $product->loss_approved_cost, $product->currency) }}.
+                            If the provider raises the cost above that, this package stops selling until the price is approved again.
+                        </p>
+                    @elseif ($product->isBelowCost())
+                        <p class="mt-4 rounded bg-red-50 p-3 text-sm text-red-800">
+                            Not selling: the price is below the provider cost and no promotion is approved at this cost.
+                            Raise the price, or have a super admin save it with "Allow a selling price below the provider cost".
+                        </p>
+                    @endif
+
                     @can('pricing.manage')
                         <div class="mt-4 flex flex-wrap gap-2">
                             @foreach (\App\Http\Requests\AdjustPriceRequest::STEPS as $delta)

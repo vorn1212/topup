@@ -114,6 +114,25 @@ class CheckoutTest extends TestCase
         $this->assertSame(0, WalletDeposit::count());
     }
 
+    public function test_below_cost_is_refused_unless_it_is_an_approved_promotion(): void
+    {
+        $pricing = app(\App\Services\Pricing\PricingService::class);
+        $cost = (string) $this->product->provider_cost;
+        $below = \App\Support\Money::sub($cost, '0.10');
+
+        // Pushed below cost by a provider cost sync: not approved, so refused.
+        $pricing->update($this->product->fresh(), null, \App\Enums\MarkupType::FixedPrice, $cost, null, 'At cost');
+        $pricing->syncCost($this->product->fresh(), \App\Support\Money::add($cost, '0.10'));
+        $this->checkout()->assertSessionHas('error');
+        $this->assertSame(0, WalletDeposit::count());
+
+        // Approved by a super admin as a promotion: payment starts.
+        $super = User::factory()->superAdmin()->create();
+        $pricing->update($this->product->fresh(), $cost, \App\Enums\MarkupType::FixedPrice, $below, $super, 'Promo', true);
+        $this->checkout()->assertSessionMissing('error');
+        $this->assertSame(1, WalletDeposit::count());
+    }
+
     public function test_a_signed_in_customer_pays_into_their_own_account(): void
     {
         $this->actingAs($this->customer);

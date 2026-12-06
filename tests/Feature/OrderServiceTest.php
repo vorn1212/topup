@@ -201,6 +201,55 @@ class OrderServiceTest extends TestCase
         }
     }
 
+    public function test_an_approved_promotion_sells_below_cost_until_the_cost_rises(): void
+    {
+        $super = User::factory()->superAdmin()->create();
+        app(PricingService::class)->update($this->product->fresh(), null, MarkupType::FixedPrice, '0.50', $super, 'Weekend promo', true);
+
+        $order = $this->place();
+        $this->assertSame('0.5000', $order->selling_price);
+        $this->assertSame('-0.3000', $order->profit);
+
+        // A lower provider cost keeps the promotion running.
+        app(PricingService::class)->syncCost($this->product->fresh(), '0.70');
+        $this->place();
+        $this->assertSame(2, Order::count());
+
+        // A higher cost than the approved one stops it, without charging anyone.
+        app(PricingService::class)->syncCost($this->product->fresh(), '0.90');
+        $before = $this->balance();
+
+        try {
+            $this->place();
+            $this->fail('A promotion whose cost rose above the approved cost must be refused.');
+        } catch (OrderRejectedException) {
+            $this->assertSame($before, $this->balance());
+            $this->assertSame(2, Order::count());
+        }
+
+        // A super admin approving again at the new cost restarts it.
+        app(PricingService::class)->update($this->product->fresh(), null, MarkupType::FixedPrice, '0.50', $super, 'Promo re-approved', true);
+        $this->place();
+        $this->assertSame(3, Order::count());
+    }
+
+    public function test_raising_a_promotion_back_above_cost_clears_the_approval(): void
+    {
+        $super = User::factory()->superAdmin()->create();
+        $pricing = app(PricingService::class);
+
+        $pricing->update($this->product->fresh(), null, MarkupType::FixedPrice, '0.50', $super, 'Promo', true);
+        $this->assertSame('0.8000', $this->product->fresh()->loss_approved_cost);
+
+        $pricing->update($this->product->fresh(), null, MarkupType::FixedPrice, '1.00', $super, 'Promo over');
+        $this->assertNull($this->product->fresh()->loss_approved_cost);
+
+        // The old approval cannot come back: a fixed price pushed below cost by a sync is refused.
+        $pricing->syncCost($this->product->fresh(), '1.50');
+        $this->expectException(OrderRejectedException::class);
+        $this->place();
+    }
+
     public function test_suspended_users_and_a_missing_provider_key_are_refused(): void
     {
         try {

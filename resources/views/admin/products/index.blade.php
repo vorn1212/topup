@@ -99,6 +99,11 @@
                                 <td class="font-semibold">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</td>
                                 <td class="{{ $product->isBelowCost() ? 'text-red-600' : 'text-green-700' }}">
                                     {{ \App\Support\Money::display($product->profit(), $product->currency) }}
+                                    @if ($product->isApprovedPromotion())
+                                        <span class="ms-1 rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800" title="A super admin approved this below-cost price">Promotion</span>
+                                    @elseif ($product->isBelowCost())
+                                        <span class="ms-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800" title="Below cost without an approved promotion: customers cannot order it">Not selling</span>
+                                    @endif
                                 </td>
                                 <td><x-status-badge :status="$product->status->value" /></td>
                                 <td class="p-3 text-right whitespace-nowrap">

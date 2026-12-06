@@ -29,6 +29,7 @@ class Product extends Model
             'markup_type' => MarkupType::class,
             'markup_value' => 'decimal:4',
             'selling_price' => 'decimal:4',
+            'loss_approved_cost' => 'decimal:4',
             'status' => CatalogStatus::class,
             'is_available' => 'boolean',
             'sort_order' => 'integer',
@@ -76,5 +77,26 @@ class Product extends Model
     public function isBelowCost(): bool
     {
         return Money::cmp((string) $this->selling_price, (string) $this->provider_cost) < 0;
+    }
+
+    /**
+     * A below-cost price that a super admin approved as a promotion, at a provider cost no higher than now.
+     * If the provider raises the cost after approval, the approval lapses and the package stops selling.
+     */
+    public function isApprovedPromotion(): bool
+    {
+        return $this->isBelowCost()
+            && $this->loss_approved_cost !== null
+            && Money::cmp((string) $this->provider_cost, (string) $this->loss_approved_cost) <= 0;
+    }
+
+    /** May customers buy this at its current price? Zero is never sold; below cost only as an approved promotion. */
+    public function hasSellablePrice(): bool
+    {
+        if (Money::cmp((string) $this->selling_price, '0') <= 0) {
+            return false;
+        }
+
+        return ! $this->isBelowCost() || $this->isApprovedPromotion();
     }
 }

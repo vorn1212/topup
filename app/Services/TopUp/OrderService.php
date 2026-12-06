@@ -98,8 +98,8 @@ class OrderService
                 $price = Money::normalize((string) $product->selling_price);
                 $cost = Money::normalize((string) $product->provider_cost);
 
-                // A promotion may sell below the provider cost on purpose, so only a zero price is refused.
-                if (Money::cmp($price, '0') <= 0) {
+                // Below cost only as a super-admin-approved promotion whose cost has not risen since.
+                if (! $product->hasSellablePrice()) {
                     throw new OrderRejectedException('This package is temporarily unavailable.');
                 }
 
