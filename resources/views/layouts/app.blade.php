@@ -20,7 +20,7 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="gaming-bg {{ request()->routeIs('admin.*') ? 'gaming-calm' : '' }} font-sans antialiased">
+    <body class="gaming-bg {{ request()->routeIs('admin.*') ? 'gaming-calm' : 'kt-has-bottom-nav' }} font-sans antialiased">
         <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
         @include('layouts._halloween')
         @include('layouts._lightning')
@@ -42,5 +42,9 @@
                 {{ $slot }}
             </main>
         </div>
+
+        @unless (request()->routeIs('admin.*'))
+            @include('layouts._bottom-nav')
+        @endunless
     </body>
 </html>

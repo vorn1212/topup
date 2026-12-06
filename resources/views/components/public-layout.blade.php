@@ -54,32 +54,36 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="gaming-bg flex min-h-screen flex-col bg-gray-100 site-bg font-sans text-gray-900 antialiased">
+<body class="gaming-bg kt-has-bottom-nav flex min-h-screen flex-col bg-gray-100 site-bg font-sans text-gray-900 antialiased">
     <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
     @include('layouts._halloween')
     @include('layouts._lightning')
 
     <header class="border-b bg-white site-nav">
-        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="flex items-center"><x-brand-logo img-class="h-9 w-auto" text-class="text-lg font-bold" /></a>
+        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <a href="{{ route('home') }}" class="flex items-center"><x-brand-logo img-class="h-10 w-auto" text-class="text-xl font-extrabold tracking-wide uppercase" /></a>
 
-            <nav class="flex items-center gap-3 text-sm sm:gap-4">
-                <x-language-switcher />
-                <a href="{{ route('games.index') }}" class="nav-ink-link text-gray-700 hover:text-indigo-600">{{ __('Games') }}</a>
-                <a href="{{ route('contact') }}" class="nav-ink-link hidden text-gray-700 hover:text-indigo-600 sm:inline">{{ __('Contact') }}</a>
+            <nav class="hidden items-center gap-7 text-sm font-semibold md:flex">
+                <a href="{{ route('home') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('home')])>{{ __('Home') }}</a>
+                <a href="{{ route('games.index') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('games.*')])>{{ __('Games') }}</a>
                 @auth
-                    <a href="{{ route('wallet.index') }}" class="nav-ink-link text-gray-700 hover:text-indigo-600">{{ __('Wallet') }}</a>
-                    <a href="{{ route('dashboard') }}"
-                       class="rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500">{{ __('Dashboard') }}</a>
-                @else
-                    <a href="{{ route('login') }}" class="nav-ink-link text-gray-700 hover:text-indigo-600">{{ __('Log in') }}</a>
-                    <a href="{{ route('register') }}"
-                       class="rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500">{{ __('Register') }}</a>
+                    <a href="{{ route('wallet.index') }}" class="nav-ink-link">{{ __('Wallet') }}</a>
+                    <a href="{{ route('orders.index') }}" class="nav-ink-link">{{ __('History') }}</a>
                 @endauth
+                <a href="{{ route('contact') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('contact')])>{{ __('Contact') }}</a>
             </nav>
+
+            <div class="flex items-center gap-2 text-sm sm:gap-3">
+                <x-language-switcher />
+                @auth
+                    <a href="{{ route('dashboard') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Dashboard') }}</a>
+                @else
+                    <a href="{{ route('login') }}" class="kt-btn-ghost hidden !px-3 !py-1.5 text-sm sm:inline-flex">{{ __('Log in') }}</a>
+                    <a href="{{ route('register') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Register') }}</a>
+                @endauth
+            </div>
         </div>
     </header>
-
     <main class="flex-1">
         @unless (request()->routeIs('home'))
             <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
@@ -90,8 +94,8 @@
                 </a>
             </div>
             <style>
-                .back-link { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .9rem .4rem .6rem; border-radius: 9999px; font-size: .9rem; font-weight: 600; color: #fff !important; background: rgba(15, 23, 42, .65); border: 1px solid rgba(255, 255, 255, .25); text-decoration: none; }
-                .back-link:hover { background: rgba(37, 99, 235, .85); }
+                .back-link { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .9rem .4rem .6rem; border-radius: 9999px; font-size: .9rem; font-weight: 600; color: #f4ecff !important; background: rgba(36, 16, 79, .7); border: 1px solid rgba(196, 167, 255, .4); text-decoration: none; }
+                .back-link:hover { border-color: var(--c-primary); color: var(--c-primary) !important; }
             </style>
         @endunless
         {{ $slot }}
@@ -109,5 +113,7 @@
         <div class="mb-2"><a href="{{ route('faq') }}" class="underline">{{ __('FAQ') }}</a> &middot; <a href="{{ route('privacy') }}" class="underline">{{ __('Privacy Policy') }}</a></div>
         <div>&copy; {{ date('Y') }} {{ $siteName }}. {{ __('All rights reserved.') }}</div>
     </footer>
+
+    @include('layouts._bottom-nav')
 </body>
 </html>

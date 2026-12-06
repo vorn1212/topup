@@ -4,15 +4,15 @@
                  :noindex="$search !== ''">
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-bold text-gray-900">{{ __('Games') }}</h1>
+            <h1 class="kt-section-title !text-2xl">{{ __('Games') }}</h1>
             <form method="GET" action="{{ route('games.index') }}" class="flex gap-2">
                 <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search games') }}"
-                       class="w-56 rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500" />
-                <button class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">{{ __('Search') }}</button>
+                       class="w-48 rounded-xl border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:w-64" />
+                <button class="kt-btn-gold !rounded-xl !px-4 !py-2 text-sm">{{ __('Search') }}</button>
             </form>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             @forelse ($games as $game)
                 @include('site._game-card', ['game' => $game])
             @empty

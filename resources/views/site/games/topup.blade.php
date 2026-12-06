@@ -34,13 +34,18 @@
 <x-public-layout :title="__('Buy :game top-up online', ['game' => $game->name])"
                  :description="__('Choose your :game package, enter your player details and pay by QR code.', ['game' => $game->name])"
                  :image="$game->seoImage()">
-    <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <nav class="mb-4 text-xs text-gray-500">
             <a href="{{ route('games.index') }}" class="hover:underline">{{ __('Games') }}</a> /
             <a href="{{ route('games.show', $game->slug) }}" class="hover:underline">{{ $game->name }}</a> / {{ __('Top up') }}
         </nav>
 
-        <h1 class="mb-6 text-2xl font-bold text-gray-900">{{ __('Top up :game', ['game' => $game->name]) }}</h1>
+        <div class="mb-6 flex items-center gap-4">
+            @if ($game->logoUrl())
+                <img src="{{ $game->logoUrl() }}" alt="" class="h-14 w-14 rounded-2xl object-cover" style="border: 2px solid rgba(255, 213, 74, .6); box-shadow: 0 0 20px rgba(192, 38, 211, .5);">
+            @endif
+            <h1 class="text-2xl font-extrabold text-gray-900">{{ __('Top up :game', ['game' => $game->name]) }}</h1>
+        </div>
 
         <div class="mb-4 space-y-3">
             <x-flash />
@@ -52,7 +57,7 @@
         </div>
 
         <form id="topup-form" method="POST" action="{{ $orderingReady ? ($showWallet ? route('orders.store') : route('checkout.store')) : '#' }}"
-              class="space-y-6"
+              class="grid gap-5 lg:grid-cols-[1fr_320px] lg:items-start"
               x-data="{ selected: @js($selectedId), prices: @js($priceMap), raw: @js($rawMap), t: @js($t), submitting: false }"
               x-on:submit="if (submitting || ! confirm((window.playerCheck && window.playerCheck.state === 'invalid' ? t.notFound + ' ' : '') + t.payConfirm.replace(':price', selected ? prices['p' + selected] : ''))) { $event.preventDefault() } else { submitting = true }">
             @csrf
@@ -60,53 +65,79 @@
             <input type="hidden" name="request_token" value="{{ $requestToken }}" />
             <input type="hidden" name="expected_price" x-bind:value="selected ? raw['p' + selected] : ''" />
 
-            {{-- Step 1: player information --}}
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
-                <h2 class="mb-3 font-semibold text-gray-900">1. {{ __('Player information') }}</h2>
+            <div class="space-y-5">
+                {{-- Step 1: player information --}}
+                <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                    <h2 class="kt-step mb-4"><span class="kt-step-no">1</span> {{ __('Player information') }}</h2>
 
-                @forelse ($fields as $field)
-                    @php $name = $field->provider_field_name; @endphp
-                    <div class="mb-3">
-                        <label class="block text-sm font-medium text-gray-700" for="field_{{ $name }}">
-                            {{ __($field->label) }}
-                            @if ($field->required)<span class="text-red-500">*</span>@endif
-                        </label>
+                    @forelse ($fields as $field)
+                        @php $name = $field->provider_field_name; @endphp
+                        <div class="mb-3">
+                            <label class="block text-sm font-medium text-gray-700" for="field_{{ $name }}">
+                                {{ __($field->label) }}
+                                @if ($field->required)<span class="text-red-500">*</span>@endif
+                            </label>
 
-                        @if ($field->type === 'select')
-                            <select id="field_{{ $name }}" name="fields[{{ $name }}]" @required($field->required) class="{{ $input }}">
-                                <option value="">{{ __('Choose…') }}</option>
-                                @foreach ($field->options ?? [] as $option)
-                                    <option value="{{ $option }}" @selected(old('fields.'.$name) === $option)>{{ $option }}</option>
-                                @endforeach
-                            </select>
-                        @else
-                            <input id="field_{{ $name }}" name="fields[{{ $name }}]" type="text" autocomplete="off"
-                                   inputmode="{{ $field->type === 'number' ? 'numeric' : 'text' }}"
-                                   value="{{ old('fields.'.$name) }}" @required($field->required) class="{{ $input }}" />
-                        @endif
+                            @if ($field->type === 'select')
+                                <select id="field_{{ $name }}" name="fields[{{ $name }}]" @required($field->required) class="{{ $input }}">
+                                    <option value="">{{ __('Choose…') }}</option>
+                                    @foreach ($field->options ?? [] as $option)
+                                        <option value="{{ $option }}" @selected(old('fields.'.$name) === $option)>{{ $option }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input id="field_{{ $name }}" name="fields[{{ $name }}]" type="text" autocomplete="off"
+                                       inputmode="{{ $field->type === 'number' ? 'numeric' : 'text' }}"
+                                       value="{{ old('fields.'.$name) }}" @required($field->required) class="{{ $input }}" />
+                            @endif
 
-                        <x-input-error :messages="$errors->get('fields.'.$name)" class="mt-1" />
-                    </div>
-                @empty
-                    <p class="text-sm text-gray-500">{{ __('No player information is needed for this game.') }}</p>
-                @endforelse
+                            <x-input-error :messages="$errors->get('fields.'.$name)" class="mt-1" />
+                        </div>
+                    @empty
+                        <p class="text-sm text-gray-500">{{ __('No player information is needed for this game.') }}</p>
+                    @endforelse
 
-                {{-- Automatic player check: the result card appears right under the text boxes --}}
-                @if ($validationReady)
-                    <div id="player-check" data-enabled="1">
-                        <div id="player-result" class="hidden" role="status" aria-live="polite"></div>
-                        <button type="button" id="player-retry" class="mt-1 hidden text-xs text-indigo-600 hover:underline">{{ __('Try again') }}</button>
-                    </div>
-                @endif
-            </div>
-
-            {{-- Summary --}}
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-gray-600">{{ __('Price') }}</span>
-                    <span class="text-lg font-bold text-indigo-600" x-text="selected ? prices['p' + selected] : '—'"></span>
+                    {{-- Automatic player check: the result card appears right under the text boxes --}}
+                    @if ($validationReady)
+                        <div id="player-check" data-enabled="1">
+                            <div id="player-result" class="hidden" role="status" aria-live="polite"></div>
+                            <button type="button" id="player-retry" class="mt-1 hidden text-xs text-indigo-600 hover:underline">{{ __('Try again') }}</button>
+                        </div>
+                    @endif
                 </div>
 
+                {{-- Step 2: package --}}
+                <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                    <h2 class="kt-step mb-4"><span class="kt-step-no">2</span> {{ __('Choose a package') }}</h2>
+
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        @forelse ($products as $product)
+                            <label class="kt-pack {{ $product->is_available ? 'cursor-pointer' : 'cursor-not-allowed opacity-50' }}"
+                                   :class="selected == {{ $product->id }} ? 'is-selected' : ''">
+                                <input type="radio" name="product_id" value="{{ $product->id }}" x-model="selected" required
+                                       @checked($selectedId === $product->id) @disabled(! $product->is_available) class="sr-only">
+                                <x-package-icon :url="$product->iconUrl($game)" class="h-10 w-10 shrink-0" />
+                                <span class="kt-pack-name">{{ $product->name }}</span>
+                                <span class="kt-pack-price">
+                                    {{ $product->is_available ? \App\Support\Money::display((string) $product->selling_price, $product->currency) : __('Unavailable') }}
+                                </span>
+                            </label>
+                        @empty
+                            <p class="col-span-full text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
+                        @endforelse
+                    </div>
+                    <x-input-error :messages="$errors->get('product_id')" class="mt-2" />
+                </div>
+            </div>
+
+            {{-- Step 3: summary and payment --}}
+            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 lg:sticky lg:top-20">
+                <h2 class="kt-step mb-4"><span class="kt-step-no">3</span> {{ __('Payment') }}</h2>
+
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-600">{{ __('Price') }}</span>
+                    <span class="text-2xl font-extrabold text-indigo-600" x-text="selected ? prices['p' + selected] : '—'"></span>
+                </div>
 
                 @if ($user)
                     <div class="mt-2 flex items-center justify-between text-sm">
@@ -120,7 +151,6 @@
 
                 <p class="mt-3 text-xs text-gray-500">{{ __('The final price is confirmed again when you place the order.') }}</p>
 
-
                 @if ($user && ! $user->isActive())
                     <div class="mt-4 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">
                         {{ __('Your account is :status. You cannot place orders. Please contact support.', ['status' => __($user->status->label())]) }}
@@ -131,37 +161,27 @@
                     <div class="mt-4 rounded-md bg-blue-50 p-3 text-sm text-blue-800">{{ __('Ordering opens soon.') }}</div>
                 @endif
 
-                <button type="submit" x-bind:disabled="{{ $canOrder ? 'submitting' : 'true' }}"
-                        class="mt-4 w-full rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" x-bind:disabled="{{ $canOrder ? 'submitting' : 'true' }}" class="kt-btn-gold mt-4 w-full !py-3 text-base">
                     {{ $showWallet ? __('Pay with wallet') : __('Pay with QR') }}
                 </button>
             </div>
-
-            {{-- Step 2: package --}}
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-gray-200">
-                <h2 class="mb-3 font-semibold text-gray-900">2. {{ __('Choose a package') }}</h2>
-
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    @forelse ($products as $product)
-                        <label class="flex items-center justify-between rounded-lg border p-3 {{ $product->is_available ? 'cursor-pointer' : 'cursor-not-allowed opacity-50' }}"
-                               :class="selected == {{ $product->id }} ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200'">
-                            <span class="flex items-center gap-2">
-                                <input type="radio" name="product_id" value="{{ $product->id }}" x-model="selected" required
-                                       @checked($selectedId === $product->id) @disabled(! $product->is_available) class="text-indigo-600">
-                                <x-package-icon :url="$product->iconUrl($game)" class="h-8 w-8 shrink-0" /><span class="text-sm text-gray-900">{{ $product->name }}</span>
-                            </span>
-                            <span class="text-sm font-semibold text-indigo-600">
-                                {{ $product->is_available ? \App\Support\Money::display((string) $product->selling_price, $product->currency) : __('Unavailable') }}
-                            </span>
-                        </label>
-                    @empty
-                        <p class="text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
-                    @endforelse
-                </div>
-                <x-input-error :messages="$errors->get('product_id')" class="mt-2" />
-            </div>
         </form>
     </div>
+
+    <style>
+        .kt-step { display: flex; align-items: center; gap: .6rem; font-weight: 800; color: #f4ecff; }
+        .kt-step-no { width: 1.8rem; height: 1.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .85rem; font-weight: 900;
+            color: var(--c-primary-ink, #1a0a00); background: linear-gradient(180deg, color-mix(in srgb, var(--c-primary, #f5b301) 65%, #fff), var(--c-primary, #f5b301)); }
+        .kt-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .9rem .6rem; text-align: center; border-radius: 1rem;
+            background: rgba(52, 24, 110, .55); border: 1px solid rgba(196, 167, 255, .3); transition: border-color .15s, box-shadow .15s, transform .15s; }
+        .kt-pack:hover { border-color: rgba(255, 213, 74, .6); }
+        .kt-pack.is-selected { border-color: var(--c-primary, #f5b301); background: rgba(245, 179, 1, .12); box-shadow: 0 0 22px rgba(245, 179, 1, .3); }
+        .kt-pack.is-selected::after { content: "✓"; position: absolute; top: .4rem; right: .5rem; width: 1.2rem; height: 1.2rem; display: flex; align-items: center; justify-content: center;
+            border-radius: 9999px; font-size: .7rem; font-weight: 900; color: #1a0a00; background: var(--c-primary, #f5b301); }
+        .kt-pack:has(input:focus-visible) { outline: 2px solid var(--c-primary, #f5b301); outline-offset: 2px; }
+        .kt-pack-name { font-size: .85rem; font-weight: 700; color: #f4ecff; line-height: 1.2; word-break: break-word; }
+        .kt-pack-price { font-size: .95rem; font-weight: 800; color: #ffd54a; }
+    </style>
 
     @if ($validationReady)
         <script>

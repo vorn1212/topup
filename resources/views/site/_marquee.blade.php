@@ -13,8 +13,8 @@
     </div>
 </div>
 <style>
-    .gg-marquee { display: flex; align-items: center; gap: .6rem; padding: .55rem .9rem; border-radius: .75rem; background: rgba(15, 30, 80, .55); border: 1px solid rgba(96, 165, 250, .35); color: #e0ecff; font-size: .95rem; font-weight: 600; }
-    .gg-marquee-icon { flex: none; display: inline-flex; color: #7dd3fc; }
+    .gg-marquee { display: flex; align-items: center; gap: .6rem; padding: .55rem .9rem; border-radius: .75rem; background: rgba(36, 16, 79, .7); border: 1px solid rgba(245, 179, 1, .35); color: #f4ecff; font-size: .95rem; font-weight: 600; }
+    .gg-marquee-icon { flex: none; display: inline-flex; color: var(--c-primary, #f5b301); }
     .gg-marquee-view { flex: 1; min-width: 0; overflow: hidden; }
     .gg-marquee-track { display: flex; width: max-content; animation: gg-marquee-run 20s linear infinite; }
     .gg-marquee-track span { flex: none; min-width: 100%; box-sizing: border-box; padding: 0 2.5rem; white-space: nowrap; }
