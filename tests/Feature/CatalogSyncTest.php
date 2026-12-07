@@ -208,6 +208,33 @@ class CatalogSyncTest extends TestCase
         $this->assertDatabaseHas('provider_offers', ['provider_offer_id' => self::K325, 'is_available' => 0]);
     }
 
+    public function test_package_names_that_are_plain_numbers_sync_next_to_text_names(): void
+    {
+        // Mobile Legends at G2Bulk: "86", "172", "Weekly Elite Pack"... PHP turns "86" into an integer array key.
+        $number = $this->linkedProduct('86', '1.00', MarkupType::FixedMarkup, '0.20');
+        $gone = $this->linkedProduct('Old Pass', '1.00', MarkupType::FixedMarkup, '0.20');
+        $this->fakeCatalog([
+            ['name' => '86', 'amount' => '1.20'],
+            ['name' => '172', 'amount' => '2.40'],
+            ['name' => 'Weekly Elite Pack', 'amount' => '1.50'],
+        ]);
+        $this->sync();
+
+        $this->fakeCatalog([
+            ['name' => '86', 'amount' => '1.20'],
+            ['name' => 'Weekly Elite Pack', 'amount' => '1.50'],
+        ]);
+        $summary = $this->sync();
+
+        $this->assertSame([], $summary['errors']);
+        $this->assertSame('1.2000', $number->fresh()->provider_cost);
+        $this->assertTrue($number->fresh()->is_available);
+        $this->assertFalse($gone->fresh()->is_available);
+        $this->assertDatabaseHas('provider_offers', ['provider_offer_id' => '86', 'is_available' => 1]);
+        $this->assertDatabaseHas('provider_offers', ['provider_offer_id' => '172', 'is_available' => 0]);
+        $this->assertDatabaseHas('provider_offers', ['provider_offer_id' => 'Weekly Elite Pack', 'is_available' => 1]);
+    }
+
     public function test_an_empty_offer_list_changes_nothing(): void
     {
         $product = $this->linkedProduct(self::K60, '0.80', MarkupType::FixedMarkup, '0.20');

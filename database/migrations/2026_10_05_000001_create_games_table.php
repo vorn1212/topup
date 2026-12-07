@@ -15,7 +15,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->string('logo')->nullable();
             $table->string('banner')->nullable();
-            $table->string('provider', 30)->default('fazercards');
+            $table->string('provider', 30)->default('g2bulk');
             $table->string('provider_category_id', 64)->nullable();
             $table->string('status', 20)->default('active');
             $table->unsignedInteger('sort_order')->default(0);

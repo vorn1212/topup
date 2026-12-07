@@ -209,7 +209,9 @@ class CatalogSyncService
             ProviderOffer::query()
                 ->where('provider', $providerName)
                 ->where('provider_category_id', $categoryId)
-                ->whereNotIn('provider_offer_id', array_keys($byId))
+                // Always strings: PHP turns keys like "86" into integers, and MySQL would then compare the
+                // column as numbers and fail on names like "Weekly".
+                ->whereNotIn('provider_offer_id', array_map('strval', array_keys($byId)))
                 ->where('is_available', true)
                 ->update(['is_available' => false, 'updated_at' => $now]);
 

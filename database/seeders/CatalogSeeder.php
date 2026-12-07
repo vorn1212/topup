@@ -10,7 +10,7 @@ use App\Services\Pricing\PricingService;
 use Illuminate\Database\Seeder;
 
 /**
- * SAMPLE DATA for local testing. Costs are made up. The FazerCards sync (Phase 6) replaces them.
+ * SAMPLE DATA for local testing. Costs are made up. The G2Bulk sync (php artisan g2bulk:sync) replaces them.
  */
 class CatalogSeeder extends Seeder
 {

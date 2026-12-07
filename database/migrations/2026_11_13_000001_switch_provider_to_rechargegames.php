@@ -26,17 +26,6 @@ return new class extends Migration
         foreach (['games', 'products', 'provider_categories', 'provider_offers', 'provider_orders'] as $table) {
             DB::statement("ALTER TABLE {$table} ALTER COLUMN provider SET DEFAULT 'rechargegames'");
         }
-
-        // Old FazerCards links are meaningless for the new provider: the games must be linked again.
-        DB::table('games')->where('provider', 'fazercards')->update([
-            'provider' => 'rechargegames',
-            'provider_category_id' => null,
-            'validation_category_id' => null,
-        ]);
-
-        // Old products cannot be ordered until they are matched to a RechargeGames product
-        // (php artisan rechargegames:relink) or replaced by an import.
-        DB::table('products')->where('provider', 'fazercards')->update(['is_available' => false]);
     }
 
     public function down(): void

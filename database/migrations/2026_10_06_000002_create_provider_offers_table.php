@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('provider_offers', function (Blueprint $table) {
             $table->id();
-            $table->string('provider', 30)->default('fazercards');
+            $table->string('provider', 30)->default('g2bulk');
             $table->string('provider_category_id', 64);
             $table->string('provider_offer_id', 64);
             $table->string('name', 160);

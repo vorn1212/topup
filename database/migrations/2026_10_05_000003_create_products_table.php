@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->foreignId('game_id')->constrained()->restrictOnDelete();
-            $table->string('provider', 30)->default('fazercards');
+            $table->string('provider', 30)->default('g2bulk');
             $table->string('provider_offer_id', 64)->nullable();
             $table->string('sku', 64)->unique();
             $table->string('name', 160);

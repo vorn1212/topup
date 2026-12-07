@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('provider_orders', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->unique()->constrained()->restrictOnDelete();
-            $table->string('provider', 30)->default('fazercards');
+            $table->string('provider', 30)->default('g2bulk');
             $table->string('provider_order_id', 40)->nullable();
             $table->string('idempotency_key', 80)->unique();
             $table->string('category_id', 64);

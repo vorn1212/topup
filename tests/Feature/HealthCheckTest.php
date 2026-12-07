@@ -463,12 +463,12 @@ class HealthCheckTest extends TestCase
     public function test_ops_check_never_prints_secrets(): void
     {
         config([
-            'g2bulk.api_key' => 'fz-secret-key-424242',
+            'g2bulk.api_key' => 'g2-secret-key-424242',
             'bakong.token' => 'pay-secret-424242',
         ]);
 
         $this->artisan('ops:check')
-            ->doesntExpectOutputToContain('fz-secret-key-424242')
+            ->doesntExpectOutputToContain('g2-secret-key-424242')
             ->doesntExpectOutputToContain('whsec-424242')
             ->doesntExpectOutputToContain('pay-secret-424242')
             ->assertExitCode(0);
@@ -494,14 +494,14 @@ class HealthCheckTest extends TestCase
     public function test_the_health_page_shows_no_secrets(): void
     {
         config([
-            'g2bulk.api_key' => 'fz-secret-key-424242',
+            'g2bulk.api_key' => 'g2-secret-key-424242',
             'bakong.token' => 'pay-secret-424242',
             'app.key' => 'base64:'.base64_encode(str_repeat('k', 32)),
         ]);
 
         $this->actingAs($this->staff('super_admin'))->get('/admin/health')
             ->assertOk()
-            ->assertDontSee('fz-secret-key-424242')
+            ->assertDontSee('g2-secret-key-424242')
             ->assertDontSee('whsec-424242')
             ->assertDontSee('pay-secret-424242')
             ->assertDontSee(config('app.key'), false);
