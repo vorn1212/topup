@@ -37,6 +37,11 @@ class UpdateSiteSettingsRequest extends FormRequest
             $rules['slide'.$slot.'_link'] = ['nullable', 'string', 'max:300', 'regex:'.SiteSettings::SLIDE_LINK_PATTERN];
         }
 
+        // Promotion banner on the home page, under the game tiles.
+        $rules['promo'] = ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:3072', 'dimensions:max_width=3000,max_height=3000'];
+        $rules['remove_promo'] = ['nullable', 'boolean'];
+        $rules['promo_link'] = ['nullable', 'string', 'max:300', 'regex:'.SiteSettings::SLIDE_LINK_PATTERN];
+
         foreach (SiteSettings::COLOR_KEYS as $key) {
             $rules['color_'.$key] = ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'];
         }
@@ -56,6 +61,8 @@ class UpdateSiteSettingsRequest extends FormRequest
         return $slides + [
             'site_name' => 'website name',
             'banner' => 'banner picture',
+            'promo' => 'promotion banner picture',
+            'promo_link' => 'promotion banner link',
             'telegram_url' => 'Telegram link',
             'facebook_url' => 'Facebook page link',
             'color_primary' => 'button colour',
@@ -78,6 +85,7 @@ class UpdateSiteSettingsRequest extends FormRequest
         }
 
         return $slides + [
+            'promo_link.regex' => 'The promotion banner link must start with https:// or be a path on this site such as /games.',
             'telegram_url.regex' => 'The Telegram link must start with https://t.me/ (for example https://t.me/yourname).',
             'facebook_url.regex' => 'The Facebook page link must start with https://www.facebook.com/ (for example https://www.facebook.com/yourpage).',
         ];

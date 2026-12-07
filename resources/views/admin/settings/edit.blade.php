@@ -131,6 +131,35 @@
                         </div>
                     @endfor
                 </div>
+
+                {{-- Promotion banner under the game tiles --}}
+                <div class="bg-white shadow-sm sm:rounded-lg p-5 space-y-3">
+                    <h3 class="font-semibold text-gray-800">Home page promotion banner</h3>
+                    <p class="text-xs text-gray-500">A wide picture shown on the home page under the game tiles, for example a weekend offer. Best size: 1600 x 360 px (PNG, JPG or WebP, up to 3 MB). Only show an offer while it is really running. With no picture, the banner is hidden.</p>
+
+                    @if ($settings->promo())
+                        <img src="{{ $settings->promo()['url'] }}" alt="Promotion banner" class="h-20 w-auto max-w-full rounded border border-gray-200 object-cover">
+                    @endif
+
+                    <input name="promo" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-sm text-gray-700">
+                    @error('promo')
+                        <p class="text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+
+                    <input name="promo_link" type="text" maxlength="300"
+                           value="{{ old('promo_link', $settings->value('promo_link')) }}"
+                           placeholder="Link when clicked (optional)"
+                           class="block w-full rounded-md border-gray-300 text-sm shadow-sm">
+                    @error('promo_link')
+                        <p class="text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+
+                    @if ($settings->promo())
+                        <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" name="remove_promo" value="1" class="rounded border-gray-300"> Remove this picture
+                        </label>
+                    @endif
+                </div>
                 {{-- Scrolling text under the banner --}}
                 <div class="bg-white shadow-sm sm:rounded-lg p-5 space-y-4">
                     <h3 class="font-semibold text-gray-800">Scrolling text under the banner</h3>

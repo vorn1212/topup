@@ -97,6 +97,17 @@
         </nav>
     @endif
 
+    @if ($promo = $site->promo())
+        {{-- Promotion banner uploaded in Admin > Site settings. --}}
+        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+            @if ($promo['link'])
+                <a href="{{ $promo['link'] }}" class="kt-promo block"><img src="{{ $promo['url'] }}" alt="{{ __('Promotion') }}" loading="lazy"></a>
+            @else
+                <div class="kt-promo"><img src="{{ $promo['url'] }}" alt="{{ __('Promotion') }}" loading="lazy"></div>
+            @endif
+        </section>
+    @endif
+
     <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div class="mb-5 flex items-center justify-between">
             <h2 class="kt-section-title">{{ __('Popular games') }}</h2>
@@ -185,6 +196,9 @@
 
         .kt-cats { display: flex; gap: .75rem; overflow-x: auto; padding: .8rem; border-radius: 1.25rem; background: rgba(18, 5, 46, .55); border: 1px solid rgba(167, 139, 250, .22); scrollbar-width: none; }
         .kt-cats::-webkit-scrollbar { display: none; }
+        .kt-promo { overflow: hidden; border-radius: 1.25rem; border: 1px solid rgba(213, 0, 255, .45); box-shadow: 0 0 22px rgba(213, 0, 255, .25); }
+        .kt-promo img { display: block; width: 100%; height: auto; aspect-ratio: 40 / 9; object-fit: cover; transition: transform .3s ease; }
+        a.kt-promo:hover img { transform: scale(1.015); }
         .kt-cat { flex: 1 0 96px; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .8rem .4rem; border-radius: 1rem; text-decoration: none;
             background: rgba(52, 24, 110, .55); border: 1px solid rgba(196, 167, 255, .28); transition: border-color .15s, box-shadow .15s, transform .15s; }
         .kt-cat:hover { transform: translateY(-2px); border-color: var(--c-primary); box-shadow: 0 0 18px rgba(245, 179, 1, .3); }

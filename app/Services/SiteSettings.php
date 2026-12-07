@@ -57,6 +57,7 @@ class SiteSettings
         'site_name', 'logo_path', 'favicon_path', 'banner_path', 'telegram_url', 'facebook_url',
         'slide1_path', 'slide2_path', 'slide3_path', 'slide4_path', 'slide5_path',
         'slide1_link', 'slide2_link', 'slide3_link', 'slide4_link', 'slide5_link',
+        'promo_path', 'promo_link',
         'marquee_text', 'marquee_text_km',
         'color_primary', 'color_page', 'color_nav', 'color_header', 'color_panel', 'color_footer', 'color_card', 'color_accent',
     ];
@@ -197,6 +198,24 @@ class SiteSettings
         $value = trim((string) ($this->raw('slide'.$slot.'_link') ?? ''));
 
         return ($value !== '' && preg_match(self::SLIDE_LINK_PATTERN, $value) === 1) ? $value : null;
+    }
+
+    /**
+     * The wide promotion picture shown on the home page under the game tiles, or null when none is uploaded.
+     *
+     * @return array{url:string,link:?string}|null
+     */
+    public function promo(): ?array
+    {
+        $url = $this->url($this->path('promo'));
+
+        if ($url === null) {
+            return null;
+        }
+
+        $link = trim((string) ($this->raw('promo_link') ?? ''));
+
+        return ['url' => $url, 'link' => ($link !== '' && preg_match(self::SLIDE_LINK_PATTERN, $link) === 1) ? $link : null];
     }
 
     /**

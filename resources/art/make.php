@@ -198,6 +198,62 @@ $files['slide-3-khqr'] = svg(1600, 600,
     .'<text x="120" y="530" font-family="'.FONT.'" font-size="30" fill="#e9d5ff">ABA · ACLEDA · Wing · Bakong and more</text>',
     bgGradient('#4c1d95', '#100020'));
 
+// ------------------------------------------------------------------ home page promotion banner (1600 x 360)
+
+/** A gift box with a bow, lid slightly open, light pouring out. */
+function giftBox(float $x, float $y, float $s): string
+{
+    $p = fn ($v) => n($v * $s);
+    $X = fn ($v) => n($x + $v * $s);
+    $Y = fn ($v) => n($y + $v * $s);
+
+    return '<g filter="url(#glow)">'
+        // light from inside
+        .'<polygon points="'.$X(20).','.$Y(60).' '.$X(180).','.$Y(60).' '.$X(260).','.$Y(-140).' '.$X(-60).','.$Y(-140).'" fill="url(#giftLight)" opacity=".8"/>'
+        // body
+        .'<rect x="'.$X(10).'" y="'.$Y(70).'" width="'.$p(180).'" height="'.$p(150).'" rx="'.$p(10).'" fill="url(#giftBody)" stroke="#f0abfc" stroke-width="'.$p(3).'"/>'
+        .'<rect x="'.$X(85).'" y="'.$Y(70).'" width="'.$p(30).'" height="'.$p(150).'" fill="url(#gold)"/>'
+        // lid (tilted)
+        .'<g transform="rotate(-12 '.$X(100).' '.$Y(50).')">'
+        .'<rect x="'.$X(0).'" y="'.$Y(30).'" width="'.$p(200).'" height="'.$p(44).'" rx="'.$p(10).'" fill="url(#giftBody)" stroke="#f0abfc" stroke-width="'.$p(3).'"/>'
+        .'<rect x="'.$X(85).'" y="'.$Y(30).'" width="'.$p(30).'" height="'.$p(44).'" fill="url(#gold)"/>'
+        // bow
+        .'<path d="M'.$X(100).' '.$Y(30).' C'.$X(40).' '.$Y(-30).' '.$X(30).' '.$Y(30).' '.$X(100).' '.$Y(30).' Z" fill="url(#gold)" stroke="#7c2d12" stroke-width="'.$p(2).'"/>'
+        .'<path d="M'.$X(100).' '.$Y(30).' C'.$X(160).' '.$Y(-30).' '.$X(170).' '.$Y(30).' '.$X(100).' '.$Y(30).' Z" fill="url(#gold)" stroke="#7c2d12" stroke-width="'.$p(2).'"/>'
+        .'<circle cx="'.$X(100).'" cy="'.$Y(28).'" r="'.$p(10).'" fill="#fff6c4"/>'
+        .'</g></g>';
+}
+
+$giftDefs = '<linearGradient id="giftBody" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c026d3"/><stop offset="1" stop-color="#581c87"/></linearGradient>'
+    .'<linearGradient id="giftLight" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#fff6c4" stop-opacity=".9"/><stop offset="1" stop-color="#ffc107" stop-opacity="0"/></linearGradient>'
+    .bgGradient('#5b21b6', '#100020');
+
+mt_srand(5);
+$sparkles = '';
+for ($i = 0; $i < 18; $i++) {
+    $sx = mt_rand(1000, 1560);
+    $sy = mt_rand(30, 330);
+    $r = mt_rand(4, 10);
+    $sparkles .= '<path d="M'.$sx.' '.($sy - $r * 2).' L'.($sx + $r / 2).' '.($sy - $r / 2).' L'.($sx + $r * 2).' '.$sy.' L'.($sx + $r / 2).' '.($sy + $r / 2).' L'.$sx.' '.($sy + $r * 2).' L'.($sx - $r / 2).' '.($sy + $r / 2).' L'.($sx - $r * 2).' '.$sy.' L'.($sx - $r / 2).' '.($sy - $r / 2).' Z" fill="#fff6c4" opacity=".85"/>';
+}
+
+$files['promo-weekend'] = svg(1600, 360,
+    scene(1600, 360, '#3b0a6e', '#100020', '#8000ff', 23)
+    .'<rect x="2" y="2" width="1596" height="356" rx="28" fill="none" stroke="#d500ff" stroke-width="4" stroke-opacity=".8"/>'
+    .giftBox(1130, 110, 1.05)
+    .diamond(1450, 70, 120, ICE)
+    .diamond(1010, 210, 100, AMETHYST)
+    .diamond(1400, 240, 80, AMETHYST)
+    .diamond(1060, 50, 60, ICE)
+    .crown(1180, 20, .75)
+    .$sparkles
+    .ribbon(90, 50, 430, 'WEEKEND', 34)
+    .title(90, 175, 'PROMOTION', '', 96)
+    .'<text x="92" y="255" font-family="'.FONT.'" font-style="italic" font-size="44" fill="url(#gold)" stroke="#2a0050" stroke-width="4" paint-order="stroke" filter="url(#shadow)">Top Up Now &amp; Get More Bonus!</text>'
+    .'<rect x="92" y="282" width="250" height="54" rx="27" fill="url(#gold)" filter="url(#shadow)"/>'
+    .'<text x="217" y="318" text-anchor="middle" font-family="'.FONT.'" font-size="24" fill="#2a0050">TOP UP NOW</text>',
+    $giftDefs);
+
 // ------------------------------------------------------------------ game emblems (drawn around 0,0, about 340 px tall)
 
 $emblems = [

@@ -40,7 +40,15 @@
             {{ round($share + 0.01, 3) }}% { opacity: .35; transform: scale(1); }
             100% { opacity: .35; transform: scale(1); }
         }
+        .gg-slider .gg-arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin-top: -1.2rem; border-radius: 9999px; color: #fff; background: rgba(16, 0, 32, .55); border: 1px solid rgba(213, 0, 255, .6); box-shadow: 0 0 12px rgba(213, 0, 255, .35); cursor: pointer; transition: background .2s, transform .2s; }
+        .gg-slider .gg-arrow[hidden] { display: none; }
+        .gg-slider .gg-arrow:hover { background: rgba(128, 0, 255, .75); transform: scale(1.08); }
+        .gg-slider .gg-arrow:focus-visible { outline: 2px solid #ffc107; outline-offset: 2px; }
+        .gg-slider .gg-prev { left: .6rem; }
+        .gg-slider .gg-next { right: .6rem; }
+        @media (min-width: 640px) { .gg-slider .gg-arrow { width: 2.9rem; height: 2.9rem; margin-top: -1.45rem; } .gg-slider .gg-prev { left: 1rem; } .gg-slider .gg-next { right: 1rem; } }
         @media (prefers-reduced-motion: reduce) {
+            .gg-slider .gg-arrow { display: none; }
             .gg-slider .gg-slide, .gg-slider .gg-dot { animation: none !important; }
             .gg-slider .gg-slide:first-child { opacity: 1; pointer-events: auto; }
             .gg-slider .gg-dot:first-child { opacity: 1; }
@@ -72,7 +80,48 @@
                         <span class="gg-dot" style="animation-delay: {{ $i * $seconds }}s"></span>
                     @endforeach
                 </div>
+
+                <button type="button" class="gg-arrow gg-prev" data-gg-step="-1" aria-label="{{ __('Previous slide') }}" hidden>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <button type="button" class="gg-arrow gg-next" data-gg-step="1" aria-label="{{ __('Next slide') }}" hidden>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
             @endif
         </div>
     </section>
+
+    @if ($count > 1)
+        {{-- The arrows only re-time the CSS animation, so the slider still works without JavaScript (the arrows then stay hidden). --}}
+        <script>
+            (() => {
+                const slider = document.currentScript.previousElementSibling.querySelector('.gg-slider');
+                const slides = [...slider.querySelectorAll('.gg-slide')];
+                const dots = [...slider.querySelectorAll('.gg-dot')];
+                const count = slides.length, seconds = {{ $seconds }};
+                let base = 0;
+
+                const current = () => {
+                    const anim = slides[0].getAnimations()[0];
+                    const elapsed = anim && anim.currentTime !== null ? anim.currentTime / 1000 : 0;
+                    return (base + Math.floor(elapsed / seconds)) % count;
+                };
+
+                const show = (index) => {
+                    base = ((index % count) + count) % count;
+                    [slides, dots].forEach((list) => list.forEach((el, i) => {
+                        el.style.animation = 'none';
+                        void el.offsetWidth;
+                        el.style.animation = '';
+                        el.style.animationDelay = (((i - base + count) % count) * seconds) + 's';
+                    }));
+                };
+
+                slider.querySelectorAll('[data-gg-step]').forEach((button) => {
+                    button.hidden = false;
+                    button.addEventListener('click', () => show(current() + Number(button.dataset.ggStep)));
+                });
+            })();
+        </script>
+    @endif
 @endif
