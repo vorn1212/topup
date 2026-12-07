@@ -20,14 +20,14 @@ class SiteSettings
     public const COLOR_KEYS = ['primary', 'page', 'nav', 'header', 'panel', 'footer', 'card', 'accent'];
 
     public const DEFAULT_COLORS = [
-        'primary' => '#f5b301', // buttons, links, active menu (gold)
-        'page' => '#12052e',    // page background
-        'nav' => '#1a0840',     // top menu bar
-        'header' => '#1d0a47',  // page title bar under the menu
-        'panel' => '#24104f',   // boxes: dashboard panels, tables, dropdown menus, buttons
-        'footer' => '#12052e',  // footer
-        'card' => '#2a1259',    // game card background
-        'accent' => '#3b1a7a',  // game card picture area
+        'primary' => '#ffc107', // buttons, links, active menu (gold)
+        'page' => '#100020',    // page background
+        'nav' => '#100020',     // top menu bar
+        'header' => '#19052e',  // page title bar under the menu
+        'panel' => '#1c0638',   // boxes: dashboard panels, tables, dropdown menus, buttons
+        'footer' => '#100020',  // footer
+        'card' => '#24084a',    // game card background
+        'accent' => '#3a0f6e',  // game card picture area
     ];
 
     public const FILE_PATTERN = '#^branding/[A-Za-z0-9]{20,64}\.(png|jpg|jpeg|webp|ico)$#';

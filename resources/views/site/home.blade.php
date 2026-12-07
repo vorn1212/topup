@@ -159,7 +159,7 @@
 
     <style>
         .kt-hero { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; overflow: hidden; padding: 2rem 1.5rem; border-radius: 1.25rem;
-            background: radial-gradient(600px 300px at 85% 30%, rgba(192, 38, 211, .45), transparent 70%), radial-gradient(500px 300px at 10% 100%, rgba(245, 179, 1, .18), transparent 70%), linear-gradient(135deg, #2a0f63, #1a0840);
+            background: radial-gradient(600px 320px at 85% 30%, rgba(213, 0, 255, .38), transparent 70%), radial-gradient(500px 300px at 10% 100%, rgba(128, 0, 255, .35), transparent 70%), linear-gradient(135deg, #2a0a4e, #14032a);
             border: 1px solid rgba(196, 167, 255, .45); box-shadow: 0 0 50px rgba(124, 58, 237, .4); }
         @media (min-width: 768px) { .kt-hero { grid-template-columns: 1.2fr 1fr; padding: 3rem; } }
         .kt-hero-brand { font-size: clamp(2.2rem, 7vw, 4.2rem); line-height: 1; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; filter: drop-shadow(0 4px 14px rgba(245, 179, 1, .35)); }
@@ -172,7 +172,7 @@
         .kt-hero-logo:nth-child(3) { right: 22%; bottom: 0; width: 100px; height: 100px; }
 
         .kt-hero-ribbon { display: inline-block; margin-top: .9rem; padding: .45rem 1.4rem; font-size: clamp(.95rem, 2.2vw, 1.35rem); font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #fff;
-            background: linear-gradient(90deg, rgba(124, 58, 237, .95), rgba(192, 38, 211, .85)); clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); box-shadow: 0 0 25px rgba(192, 38, 211, .5); }
+            background: linear-gradient(90deg, #8000ff, #d500ff); clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); box-shadow: 0 0 25px rgba(192, 38, 211, .5); }
         .kt-hero-chip { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem .9rem; border-radius: .9rem; font-size: .85rem; font-weight: 700; color: #f4ecff;
             background: rgba(18, 5, 46, .55); border: 1px solid rgba(196, 167, 255, .35); }
         .kt-hero-chip svg { color: var(--c-primary, #f5b301); }
@@ -204,7 +204,7 @@
             background: rgba(255, 255, 255, .06); border: 1px solid rgba(196, 167, 255, .35); }
         .kt-pay-khqr { color: #fff; background: #e1232e; border-color: #e1232e; }
         .kt-feature { display: flex; align-items: center; gap: .75rem; padding: 1rem; border-radius: 1rem; background: rgba(36, 16, 79, .7); border: 1px solid rgba(167, 139, 250, .25); }
-        .kt-feature-icon { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: .9rem; color: #1a0a00; background: linear-gradient(180deg, #ffd54a, #f5a300); }
+        .kt-feature-icon { flex: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 9999px; color: #ffc107; background: radial-gradient(circle, #2a0a4e, #14032a); border: 1px solid rgba(168, 76, 255, .7); box-shadow: 0 0 14px rgba(128, 0, 255, .45); }
         .kt-feature-title { font-weight: 800; font-size: .9rem; color: #f4ecff; }
         .kt-feature-text { font-size: .75rem; color: #c4b5fd; }
     </style>
