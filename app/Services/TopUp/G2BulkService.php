@@ -57,7 +57,7 @@ class G2BulkService implements CatalogTopUpProvider
         return ['balance' => $balance, 'currency' => 'USD'];
     }
 
-    /** @return list<array{category_id:string,name:string,note:string}> */
+    /** @return list<array{category_id:string,name:string,note:string,image_url:?string}> */
     public function getCategories(): array
     {
         $body = $this->request('GET', '/v1/games');
@@ -71,10 +71,35 @@ class G2BulkService implements CatalogTopUpProvider
                 continue;
             }
 
-            $categories[$code] = ['category_id' => $code, 'name' => Str::limit($name, 160, ''), 'note' => 'game'];
+            $categories[$code] = [
+                'category_id' => $code,
+                'name' => Str::limit($name, 160, ''),
+                'note' => 'game',
+                'image_url' => $this->publicImageUrl($game['image_url'] ?? null),
+            ];
         }
 
         return array_values($categories);
+    }
+
+    private function publicImageUrl(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $value = trim($value);
+        if (str_starts_with($value, '/') && ! str_starts_with($value, '//')) {
+            $base = preg_replace('~/v1/?$~', '', rtrim((string) config('g2bulk.base_url'), '/'));
+            $value = $base.$value;
+        }
+
+        $parts = parse_url($value);
+
+        return filter_var($value, FILTER_VALIDATE_URL)
+            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            ? $value
+            : null;
     }
 
     /** @return array{category_id:string,name:string,offers:list<array{offer_id:string,name:string,price_usd:string}>,fields:list<array{key:string,label:string,type:string}>,skipped:int} */

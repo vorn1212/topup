@@ -11,8 +11,8 @@
 
     <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <div class="flex items-center gap-4">
-            @if ($game->logoUrl())
-                <img src="{{ $game->logoUrl() }}" alt="" class="h-16 w-16 rounded-2xl object-cover" style="border: 2px solid rgba(255, 213, 74, .6); box-shadow: 0 0 20px rgba(192, 38, 211, .5);">
+            @if ($game->catalogImageUrl())
+                <img src="{{ $game->catalogImageUrl() }}" alt="" class="h-16 w-16 rounded-2xl object-cover" style="border: 2px solid rgba(255, 213, 74, .6); box-shadow: 0 0 20px rgba(192, 38, 211, .5);">
             @endif
             <div>
                 <h1 class="text-2xl font-extrabold text-gray-900">{{ __(':game Top-Up', ['game' => $game->name]) }}</h1>

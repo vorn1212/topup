@@ -13,7 +13,7 @@
 @if ($logo)
     <img src="{{ $logo }}" alt="{{ $brand->siteName() }}" {{ $attributes->merge(['class' => $imgClass.' block object-contain']) }}>
 @else
-    <img src="{{ asset($mark ? 'art/keo-logo-v2.png' : 'art/keo-icon-v2.png') }}"
+    <img src="{{ asset($mark ? 'art/we-logo-v1.png' : 'art/we-icon-v1.png') }}"
          alt="{{ $brand->siteName() }}"
          {{ $attributes->merge(['class' => $imgClass.' block object-contain']) }}>
 @endif

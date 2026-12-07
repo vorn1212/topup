@@ -3,7 +3,7 @@
      into dark purple glass with gold highlights. --}}
 <style>
     body.gaming-bg {
-        /* Palette of the KEO TOPUP design: #100020 / #19052E backgrounds, #8000FF purple, #D500FF neon, #FFC107 gold, #B9A8D0 soft text. */
+        /* WE TOPUP palette: #100020 / #19052E backgrounds, #8000FF purple, #D500FF neon, #FFC107 gold, #B9A8D0 soft text. */
         --kt-gold: var(--c-primary, #ffc107); --kt-gold-2: color-mix(in srgb, var(--c-primary, #ffc107) 60%, #fff); --kt-gold-ink: var(--c-primary-ink, #1a0a00);
         --kt-violet: #8000ff; --kt-neon: #d500ff;
         --kt-line: rgba(160, 70, 255, .28); --kt-line-strong: rgba(170, 80, 255, .6);

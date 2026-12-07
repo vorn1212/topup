@@ -71,6 +71,21 @@ class Game extends Model
         return $this->logo ? asset('storage/'.$this->logo) : null;
     }
 
+    public function catalogImageUrl(): ?string
+    {
+        if ($this->bannerUrl() || $this->logoUrl()) {
+            return $this->bannerUrl() ?? $this->logoUrl();
+        }
+
+        $url = $this->provider_image_url;
+        $parts = is_string($url) ? parse_url($url) : false;
+
+        return filter_var($url, FILTER_VALIDATE_URL)
+            && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+            ? $url
+            : null;
+    }
+
     public const PACKAGE_ICON_PATTERN = '#^games/package-icons/[A-Za-z0-9]{40}\.png$#';
 
     /** The default icon shown on every package of this game that has no icon of its own. */
@@ -106,7 +121,7 @@ class Game extends Model
 
     public function seoImage(): ?string
     {
-        return $this->bannerUrl() ?? $this->logoUrl();
+        return $this->catalogImageUrl();
     }
 
     public static function uniqueSlug(string $name, ?int $ignoreId = null): string

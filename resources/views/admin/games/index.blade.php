@@ -31,8 +31,8 @@
                             <tr class="border-t">
                                 <td class="p-3">
                                     <div class="flex items-center gap-3">
-                                        @if ($game->logoUrl())
-                                            <img src="{{ $game->logoUrl() }}" alt="" class="h-9 w-9 rounded object-cover" />
+                                        @if ($game->catalogImageUrl())
+                                            <img src="{{ $game->catalogImageUrl() }}" alt="" class="h-9 w-9 rounded object-cover" />
                                         @else
                                             <span class="flex h-9 w-9 items-center justify-center rounded bg-indigo-100 font-semibold text-indigo-700">{{ mb_substr($game->name, 0, 1) }}</span>
                                         @endif

@@ -5,13 +5,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="description"
-      content="@yield('meta_description', 'Keo Topup offers Mobile Legends diamonds, Free Fire diamonds, PUBG Mobile UC and other game top-up services in Cambodia.')">
+      content="@yield('meta_description', 'WE TOPUP offers Mobile Legends diamonds, Free Fire diamonds, PUBG Mobile UC and other game top-up services in Cambodia.')">
         <meta name="robots" content="index, follow">
         <meta name="keywords"
-      content="@yield('meta_keywords', 'Keo Topup,keo topup, game top up Cambodia, MLBB diamonds Cambodia, Free Fire diamonds, PUBG Mobile UC, online game recharge Cambodia')">
+      content="@yield('meta_keywords', 'WE TOPUP,we topup, game top up Cambodia, MLBB diamonds Cambodia, Free Fire diamonds, PUBG Mobile UC, online game recharge Cambodia')">
 
         <title>{{ config('app.name', 'Laravel') }}</title>
-        <link rel="icon" type="image/png" href="{{ app(\App\Services\SiteSettings::class)->faviconUrl() ?: asset('art/keo-icon-v2.png') }}">
+        <link rel="icon" type="image/png" href="{{ app(\App\Services\SiteSettings::class)->faviconUrl() ?: asset('art/we-icon-v1.png') }}">
 
         @include('layouts._fonts')
         @include('layouts._branding')

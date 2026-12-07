@@ -123,14 +123,17 @@ class CatalogSyncService
                     'provider_category_id' => $category['category_id'],
                     'name' => $category['name'],
                     'note' => $category['note'] !== '' ? $category['note'] : null,
+                    'image_url' => $category['image_url'] ?? null,
                     'synced_at' => $now,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ], $chunk),
                 ['provider', 'provider_category_id'],
-                ['name', 'note', 'synced_at', 'updated_at']
+                ['name', 'note', 'image_url', 'synced_at', 'updated_at']
             );
         }
+
+        $this->syncGameImages($providerName, $categories);
 
         $linked = Game::query()
             ->where('provider', $providerName)
@@ -298,5 +301,52 @@ class CatalogSyncService
         if ($ms > 0) {
             usleep($ms * 1000);
         }
+    }
+
+    /**
+     * Apply G2Bulk artwork to matching local games without changing their order provider.
+     *
+     * @param list<array{category_id:string,name:string,image_url?:?string}> $categories
+     */
+    private function syncGameImages(string $providerName, array $categories): void
+    {
+        $imagesById = [];
+        $imagesByName = [];
+
+        foreach ($categories as $category) {
+            $image = $category['image_url'] ?? null;
+            if (! is_string($image) || $image === '') {
+                continue;
+            }
+
+            $imagesById[$category['category_id']] = $image;
+            $imagesByName[$this->imageNameKey($category['name'])] = $image;
+        }
+
+        if ($imagesById === []) {
+            return;
+        }
+
+        Game::query()
+            ->get(['id', 'name', 'provider', 'provider_category_id', 'provider_image_url'])
+            ->each(function (Game $game) use ($providerName, $imagesById, $imagesByName) {
+                $image = $game->provider === $providerName
+                    ? ($imagesById[$game->provider_category_id] ?? null)
+                    : null;
+
+                $image ??= $imagesByName[$this->imageNameKey($game->name)] ?? null;
+
+                if ($image !== null && $game->provider_image_url !== $image) {
+                    $game->forceFill(['provider_image_url' => $image])->saveQuietly();
+                }
+            });
+    }
+
+    private function imageNameKey(string $name): string
+    {
+        $name = mb_strtolower($name);
+        $name = preg_replace('/\b(cambodia|global|sgmy|sea|sports)\b/u', ' ', $name) ?? $name;
+
+        return preg_replace('/[^a-z0-9]+/u', '', $name) ?? '';
     }
 }

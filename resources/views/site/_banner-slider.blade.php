@@ -16,10 +16,11 @@
     <style>
         /* The box and its height are plain CSS on purpose: they must work without rebuilding the Tailwind stylesheet. */
         .gg-slider { position: relative; width: 100%; aspect-ratio: 8 / 3; min-height: 120px; overflow: hidden; background: #1d0a47; border-radius: .75rem; box-shadow: 0 0 45px rgba(124, 58, 237, .45), 0 10px 25px rgba(0, 0, 0, .35); outline: 1px solid rgba(196, 167, 255, .45); }
+        @media (min-width: 768px) { .gg-slider { aspect-ratio: 7 / 2; } }
         @media (min-width: 640px) { .gg-slider { border-radius: 1.25rem; } }
         .gg-slider .gg-slide { position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none; }
         .gg-slider .gg-slide.gg-static { opacity: 1; pointer-events: auto; }
-        .gg-slider .gg-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .gg-slider .gg-slide img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; }
         .gg-slider .gg-dots { position: absolute; left: 0; right: 0; bottom: .5rem; display: flex; justify-content: center; gap: .4rem; pointer-events: none; }
         .gg-slider .gg-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: #fff; opacity: .35; box-shadow: 0 0 4px rgba(0, 0, 0, .6); }
         @if ($count > 1)

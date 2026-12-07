@@ -62,8 +62,8 @@
             {{-- The game and where the customer is in the four steps. --}}
             <aside class="kt-side lg:sticky lg:top-20">
                 <div class="kt-side-game">
-                    @if ($game->logoUrl())
-                        <img src="{{ $game->logoUrl() }}" alt="" class="kt-side-logo">
+                    @if ($game->catalogImageUrl())
+                        <img src="{{ $game->catalogImageUrl() }}" alt="" class="kt-side-logo">
                     @else
                         <span class="kt-side-logo kt-side-initial">{{ mb_substr($game->name, 0, 1) }}</span>
                     @endif

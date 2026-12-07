@@ -20,7 +20,7 @@
         {{-- Use the bundled branded artwork until an administrator uploads a custom slide. --}}
         <section class="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
             <a href="{{ route('games.index') }}" class="kt-hero-artwork" aria-label="{{ __('Explore games and top up now') }}">
-                <img src="{{ asset('art/keo-hero-v2.png') }}" alt="{{ $site->siteName() }} — {{ __('Game top-up platform') }}" fetchpriority="high">
+                <img src="{{ asset('art/we-hero-v1.png') }}" alt="{{ $site->siteName() }} — {{ __('Game top-up platform') }}" fetchpriority="high">
             </a>
         </section>
     @endif
@@ -28,21 +28,6 @@
     @if ($marquee = $site->marquee())
         @include('site._marquee', ['text' => $marquee])
     @endif
-
-    {{-- Phones: four big shortcuts under the banner. --}}
-    <nav class="mx-auto grid max-w-7xl grid-cols-4 gap-2 px-4 pt-4 md:hidden" aria-label="{{ __('Shortcuts') }}">
-        @foreach ([
-            ['Top Up', route('games.index'), '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/>'],
-            ['Wallet', auth()->check() ? route('wallet.index') : route('login'), '<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.3"/>'],
-            ['History', auth()->check() ? route('orders.index') : route('login'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
-            ['Support', route('contact'), '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2" y="14" width="5" height="6" rx="2"/><rect x="17" y="14" width="5" height="6" rx="2"/>'],
-        ] as $i => [$label, $href, $icon])
-            <a href="{{ $href }}" @class(['kt-shortcut', 'is-first' => $i === 0])>
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon !!}</svg>
-                <span>{{ __($label) }}</span>
-            </a>
-        @endforeach
-    </nav>
 
     @if ($games->isNotEmpty())
         {{-- Quick game picker. --}}
@@ -55,12 +40,12 @@
                     <span class="kt-cat-name">{{ __('All Games') }}</span>
                 </a>
                 @foreach ($games->take(7) as $game)
-                    <a href="{{ route('games.show', $game->slug) }}" class="kt-cat">
-                        <span class="kt-cat-icon">
-                            @if ($game->logoUrl())
-                                <img src="{{ $game->logoUrl() }}" alt="" loading="lazy">
+                    <a href="{{ route('games.show', $game->slug) }}" class="kt-cat kt-cat-game">
+                        <span class="kt-cat-image">
+                            @if ($game->catalogImageUrl())
+                                <img src="{{ $game->catalogImageUrl() }}" alt="" loading="lazy">
                             @else
-                                <span class="text-xl font-bold">{{ mb_substr($game->name, 0, 1) }}</span>
+                                <span class="kt-cat-initial">{{ mb_substr($game->name, 0, 1) }}</span>
                             @endif
                         </span>
                         <span class="kt-cat-name">{{ $game->name }}</span>
@@ -88,7 +73,7 @@
     @else
         <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8" aria-label="{{ __('Weekend promotion') }}">
             <a href="{{ route('games.index') }}" class="kt-promo block">
-                <img src="{{ asset('art/keo-promo-v2.png') }}" alt="{{ __('Weekend promotion — top up now and get more bonus') }}" loading="lazy">
+                <img src="{{ asset('art/we-promo-v1.png') }}" alt="{{ __('Weekend promotion — top up now and get more bonus') }}" loading="lazy">
             </a>
         </section>
     @endif
@@ -154,8 +139,9 @@
     </section>
 
     <style>
-        .kt-hero-artwork { display: block; overflow: hidden; border: 1px solid rgba(213, 0, 255, .65); border-radius: 1.15rem; background: #160027; box-shadow: 0 0 28px rgba(128, 0, 255, .38); }
-        .kt-hero-artwork img { display: block; width: 100%; height: auto; object-fit: contain; }
+        .kt-hero-artwork { display: block; aspect-ratio: 8 / 3; overflow: hidden; border: 1px solid rgba(213, 0, 255, .65); border-radius: 1.15rem; background: #160027; box-shadow: 0 0 28px rgba(128, 0, 255, .38); }
+        .kt-hero-artwork img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+        @media (min-width: 768px) { .kt-hero-artwork { aspect-ratio: 7 / 2; } }
         .kt-hero { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; overflow: hidden; padding: 2rem 1.5rem; border-radius: 1.25rem;
             background: radial-gradient(600px 320px at 85% 30%, rgba(213, 0, 255, .38), transparent 70%), radial-gradient(500px 300px at 10% 100%, rgba(128, 0, 255, .35), transparent 70%), linear-gradient(135deg, #2a0a4e, #14032a);
             border: 1px solid rgba(196, 167, 255, .45); box-shadow: 0 0 50px rgba(124, 58, 237, .4); }
@@ -183,11 +169,19 @@
 
         .kt-cats { display: flex; gap: .75rem; overflow-x: auto; padding: .8rem; border-radius: 1.25rem; background: rgba(18, 5, 46, .55); border: 1px solid rgba(167, 139, 250, .22); scrollbar-width: none; }
         .kt-cats::-webkit-scrollbar { display: none; }
-        .kt-promo { overflow: hidden; border-radius: 1.25rem; border: 1px solid rgba(213, 0, 255, .45); box-shadow: 0 0 22px rgba(213, 0, 255, .25); }
-        .kt-promo img { display: block; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; transition: transform .3s ease; }
+        .kt-promo { display: block; aspect-ratio: 7 / 2; overflow: hidden; border-radius: 1.25rem; border: 1px solid rgba(213, 0, 255, .45); box-shadow: 0 0 22px rgba(213, 0, 255, .25); }
+        .kt-promo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; transition: transform .3s ease; }
+        @media (max-width: 767px) { .kt-promo { aspect-ratio: 8 / 3; border-radius: 1rem; } }
         a.kt-promo:hover img { transform: scale(1.015); }
         .kt-cat { flex: 1 0 96px; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .8rem .4rem; border-radius: 1rem; text-decoration: none;
             background: rgba(52, 24, 110, .55); border: 1px solid rgba(196, 167, 255, .28); transition: border-color .15s, box-shadow .15s, transform .15s; }
+        .kt-cat-game { position: relative; display: block; flex: 0 0 116px; height: 88px; max-width: none; overflow: hidden; padding: 0; background: #19052e; }
+        .kt-cat-image, .kt-cat-image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+        .kt-cat-image img { object-fit: cover; transition: transform .25s ease; }
+        .kt-cat-game:hover .kt-cat-image img { transform: scale(1.06); }
+        .kt-cat-initial { display: grid; width: 100%; height: 100%; place-items: center; background: radial-gradient(circle at 45% 28%, #672bc1, #19052e 75%); color: #ffd54a; font-size: 2rem; font-weight: 900; }
+        .kt-cat-game .kt-cat-name { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; display: -webkit-box; width: 100%; padding: .34rem .3rem; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; background: linear-gradient(180deg, transparent, rgba(9, 1, 20, .94) 35%); color: #fff; font-size: .68rem; line-height: 1.1; text-shadow: 0 1px 4px #000; }
+        @media (min-width: 640px) { .kt-cat-game { flex-basis: 132px; height: 96px; } .kt-cat-game .kt-cat-name { font-size: .72rem; } }
         .kt-cat:hover { transform: translateY(-2px); border-color: var(--c-primary); box-shadow: 0 0 18px rgba(245, 179, 1, .3); }
         .kt-cat.is-active { background: linear-gradient(180deg, rgba(168, 85, 247, .65), rgba(109, 40, 217, .65)); border-color: rgba(216, 180, 254, .7); box-shadow: 0 0 20px rgba(168, 85, 247, .45); }
         .kt-cat-icon { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: .8rem; color: #e9ddff; }

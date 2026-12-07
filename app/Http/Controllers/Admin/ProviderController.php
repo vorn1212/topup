@@ -147,6 +147,7 @@ class ProviderController extends Controller
             'provider' => $category->provider,
             'provider_category_id' => $category->provider_category_id,
         ]);
+        $game->provider_image_url = $category->image_url;
         $game->slug = Game::uniqueSlug($category->name);
         $game->save();
 
@@ -195,6 +196,7 @@ class ProviderController extends Controller
         }
 
         $game->provider_category_id = $category->provider_category_id;
+        $game->provider_image_url = $category->image_url;
         $game->save();
 
         $audit->log('game.provider_linked', $game, [], ['provider_category_id' => $category->provider_category_id]);

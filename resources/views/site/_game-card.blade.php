@@ -2,8 +2,8 @@
     <div class="kt-game-media">
         @if ($game->bannerUrl())
             <img src="{{ $game->bannerUrl() }}" alt="{{ $game->name }}" loading="lazy">
-        @elseif ($game->logoUrl())
-            <img src="{{ $game->logoUrl() }}" alt="{{ $game->name }}" loading="lazy">
+        @elseif ($game->catalogImageUrl())
+            <img src="{{ $game->catalogImageUrl() }}" alt="{{ $game->name }}" loading="lazy">
         @else
             <div class="kt-game-initial">{{ mb_substr($game->name, 0, 1) }}</div>
         @endif
