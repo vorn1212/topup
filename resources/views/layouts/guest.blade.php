@@ -38,7 +38,7 @@
 
             <div>
                 <a href="/">
-                    <x-brand-logo img-class="h-20 w-auto" text-class="kt-gold-text text-3xl font-extrabold tracking-wide uppercase" />
+                    <x-brand-logo img-class="h-20 w-auto" mark-class="h-14" text-class="kt-gold-text text-3xl font-extrabold tracking-wide uppercase" />
                 </a>
             </div>
 

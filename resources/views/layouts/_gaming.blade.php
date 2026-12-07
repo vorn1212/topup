@@ -120,6 +120,17 @@
     body.gaming-bg .site-header { background: rgba(29, 10, 71, .6) !important; border-bottom: 1px solid var(--kt-line); }
     body.gaming-bg .site-footer { background: rgba(13, 3, 34, .85) !important; border-color: var(--kt-line) !important; color: var(--kt-muted) !important; }
 
+    /* Pill menu in the public header, with the "Top Up Game" drop-down. */
+    .kt-pillnav > a, .kt-pillnav > div > button { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .85rem; border-radius: .75rem; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+    .kt-pillnav > a:hover, .kt-pillnav > div > button:hover { background: rgba(124, 58, 237, .18); }
+    body.gaming-bg .kt-pillnav .is-active { color: #fff !important; background: linear-gradient(180deg, rgba(168, 85, 247, .7), rgba(109, 40, 217, .7)); border-color: rgba(216, 180, 254, .6); box-shadow: 0 0 16px rgba(168, 85, 247, .45); }
+    .kt-menu { position: absolute; left: 0; top: calc(100% + .5rem); z-index: 50; width: 15rem; padding: .4rem; border-radius: 1rem; background: #1d0a47; border: 1px solid var(--kt-line-strong); box-shadow: 0 18px 40px rgba(5, 0, 20, .6); }
+    .kt-menu a { display: flex; align-items: center; gap: .6rem; padding: .45rem .55rem; border-radius: .6rem; font-weight: 600; color: #e9ddff; text-decoration: none; }
+    .kt-menu a:hover { background: rgba(124, 58, 237, .25); color: #fff; }
+    .kt-menu img, .kt-menu-initial { width: 28px; height: 28px; flex: none; border-radius: .5rem; object-fit: cover; }
+    .kt-menu-initial { display: inline-flex; align-items: center; justify-content: center; background: #3b1a7a; color: var(--kt-gold-2); font-weight: 800; }
+    .kt-menu a.kt-menu-all { justify-content: center; margin-top: .25rem; border-top: 1px solid var(--kt-line); border-radius: 0 0 .6rem .6rem; color: var(--kt-gold-2); }
+
     .kt-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; justify-content: space-around; padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
         background: rgba(18, 5, 46, .92); border-top: 1px solid var(--kt-line-strong); backdrop-filter: blur(14px); }
     .kt-bottom-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .3rem 0; font-size: .7rem; font-weight: 600; color: #cbb8f5; text-decoration: none; }

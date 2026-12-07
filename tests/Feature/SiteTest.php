@@ -58,8 +58,11 @@ class SiteTest extends TestCase
         $this->makeGame(['name' => 'Free Fire', 'slug' => 'free-fire']);
         $this->makeGame(['name' => 'Mobile Legends', 'slug' => 'mobile-legends']);
 
-        $this->get('/games?q=Free')->assertOk()->assertSee('Free Fire')->assertDontSee('Mobile Legends')->assertSee('noindex');
-        $this->get('/games?q=%25')->assertOk()->assertDontSee('Free Fire')->assertDontSee('Mobile Legends');
+        // The header menu lists every game, so look only at the result cards.
+        $card = fn (string $name) => '<h3 class="kt-game-name">'.$name.'</h3>';
+
+        $this->get('/games?q=Free')->assertOk()->assertSee($card('Free Fire'), false)->assertDontSee($card('Mobile Legends'), false)->assertSee('noindex');
+        $this->get('/games?q=%25')->assertOk()->assertDontSee($card('Free Fire'), false)->assertDontSee($card('Mobile Legends'), false);
         $this->get('/games')->assertOk()->assertDontSee('noindex');
     }
 

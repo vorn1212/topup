@@ -61,16 +61,42 @@
 
     <header class="border-b bg-white site-nav">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="flex items-center"><x-brand-logo img-class="h-10 w-auto" text-class="text-xl font-extrabold tracking-wide uppercase" /></a>
+            <a href="{{ route('home') }}" class="flex items-center"><x-brand-logo img-class="h-10 w-auto" mark-class="h-8 sm:h-9" text-class="whitespace-nowrap text-lg font-extrabold tracking-wide uppercase sm:text-xl" /></a>
 
-            <nav class="hidden items-center gap-7 text-sm font-semibold md:flex">
-                <a href="{{ route('home') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('home')])>{{ __('Home') }}</a>
-                <a href="{{ route('games.index') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('games.*')])>{{ __('Games') }}</a>
+            @php
+                // The games for the "Top Up Game" menu, kept for a few minutes so the menu adds no query to most pages.
+                $menuGames = \Illuminate\Support\Facades\Cache::remember(\App\Models\Game::MENU_CACHE_KEY, 300, fn () => \App\Models\Game::query()
+                    ->active()->orderBy('sort_order')->orderBy('name')->limit(10)->get(['id', 'name', 'slug', 'logo'])
+                    ->map(fn ($g) => ['name' => $g->name, 'slug' => $g->slug, 'logo' => $g->logoUrl()])->all());
+            @endphp
+            <nav class="kt-pillnav hidden items-center gap-1 text-sm font-semibold md:flex" aria-label="{{ __('Menu') }}">
+                <a href="{{ route('home') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('home')])>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+                    {{ __('Home') }}
+                </a>
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                    <button type="button" @click="open = ! open" :aria-expanded="open.toString()" @class(['nav-ink-link', 'is-active' => request()->routeIs('games.*')])>
+                        {{ __('Top Up Game') }}
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div x-show="open" x-transition.opacity style="display: none" class="kt-menu">
+                        @foreach ($menuGames as $mg)
+                            <a href="{{ route('games.show', $mg['slug']) }}">
+                                @if ($mg['logo'])<img src="{{ $mg['logo'] }}" alt="" loading="lazy">@else<span class="kt-menu-initial">{{ mb_substr($mg['name'], 0, 1) }}</span>@endif
+                                {{ $mg['name'] }}
+                            </a>
+                        @endforeach
+                        <a href="{{ route('games.index') }}" class="kt-menu-all">{{ __('All Games') }} →</a>
+                    </div>
+                </div>
                 @auth
                     <a href="{{ route('wallet.index') }}" class="nav-ink-link">{{ __('Wallet') }}</a>
                     <a href="{{ route('orders.index') }}" class="nav-ink-link">{{ __('History') }}</a>
                 @endauth
-                <a href="{{ route('contact') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('contact')])>{{ __('Contact') }}</a>
+                <a href="{{ route('contact') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('contact')])>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2" y="14" width="5" height="6" rx="2"/><rect x="17" y="14" width="5" height="6" rx="2"/></svg>
+                    {{ __('Support') }}
+                </a>
             </nav>
 
             <div class="flex items-center gap-2 text-sm sm:gap-3">

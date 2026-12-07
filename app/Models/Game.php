@@ -6,6 +6,7 @@ use App\Enums\CatalogStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class Game extends Model
@@ -23,6 +24,16 @@ class Game extends Model
         'validation_category_id',
         'provider_category_id',
     ];
+
+    /** Cache key of the "Top Up Game" menu in the site header. */
+    public const MENU_CACHE_KEY = 'menu-games:v1';
+
+    protected static function booted(): void
+    {
+        $forget = fn () => Cache::forget(self::MENU_CACHE_KEY);
+        static::saved($forget);
+        static::deleted($forget);
+    }
 
     protected function casts(): array
     {

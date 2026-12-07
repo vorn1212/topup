@@ -40,12 +40,6 @@
             <a href="{{ route('games.show', $game->slug) }}" class="hover:underline">{{ $game->name }}</a> / {{ __('Top up') }}
         </nav>
 
-        <div class="mb-6 flex items-center gap-4">
-            @if ($game->logoUrl())
-                <img src="{{ $game->logoUrl() }}" alt="" class="h-14 w-14 rounded-2xl object-cover" style="border: 2px solid rgba(255, 213, 74, .6); box-shadow: 0 0 20px rgba(192, 38, 211, .5);">
-            @endif
-            <h1 class="text-2xl font-extrabold text-gray-900">{{ __('Top up :game', ['game' => $game->name]) }}</h1>
-        </div>
 
         <div class="mb-4 space-y-3">
             <x-flash />
@@ -57,13 +51,31 @@
         </div>
 
         <form id="topup-form" method="POST" action="{{ $orderingReady ? ($showWallet ? route('orders.store') : route('checkout.store')) : '#' }}"
-              class="grid gap-5 lg:grid-cols-[1fr_320px] lg:items-start"
+              class="grid gap-5 lg:grid-cols-[230px_1fr] lg:items-start xl:grid-cols-[230px_1fr_300px]"
               x-data="{ selected: @js($selectedId), prices: @js($priceMap), raw: @js($rawMap), t: @js($t), submitting: false }"
               x-on:submit="if (submitting || ! confirm((window.playerCheck && window.playerCheck.state === 'invalid' ? t.notFound + ' ' : '') + t.payConfirm.replace(':price', selected ? prices['p' + selected] : ''))) { $event.preventDefault() } else { submitting = true }">
             @csrf
             <input type="hidden" name="game" value="{{ $game->slug }}" />
             <input type="hidden" name="request_token" value="{{ $requestToken }}" />
             <input type="hidden" name="expected_price" x-bind:value="selected ? raw['p' + selected] : ''" />
+
+            {{-- The game and where the customer is in the four steps. --}}
+            <aside class="kt-side lg:sticky lg:top-20">
+                <div class="kt-side-game">
+                    @if ($game->logoUrl())
+                        <img src="{{ $game->logoUrl() }}" alt="" class="kt-side-logo">
+                    @else
+                        <span class="kt-side-logo kt-side-initial">{{ mb_substr($game->name, 0, 1) }}</span>
+                    @endif
+                    <h1 class="kt-side-title">{{ __('Top up :game', ['game' => $game->name]) }}</h1>
+                </div>
+                <ol class="kt-steps hidden lg:block">
+                    <li :class="selected ? 'is-done' : 'is-current'"><span>1</span> {{ __('Enter game info') }}</li>
+                    <li :class="selected ? 'is-done' : ''"><span>2</span> {{ __('Select package') }}</li>
+                    <li :class="selected ? 'is-current' : ''"><span>3</span> {{ __('Payment') }}</li>
+                    <li><span>4</span> {{ __('Complete') }}</li>
+                </ol>
+            </aside>
 
             <div class="space-y-5">
                 {{-- Step 1: player information --}}
@@ -131,7 +143,7 @@
             </div>
 
             {{-- Step 3: summary and payment --}}
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 lg:sticky lg:top-20">
+            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 lg:col-start-2 xl:col-start-auto xl:sticky xl:top-20">
                 <h2 class="kt-step mb-4"><span class="kt-step-no">3</span> {{ __('Payment') }}</h2>
 
                 <div class="flex items-center justify-between text-sm">
@@ -169,6 +181,19 @@
     </div>
 
     <style>
+        .kt-side { padding: 1rem; border-radius: 1.25rem; background: rgba(36, 16, 79, .72); border: 1px solid rgba(196, 167, 255, .3); }
+        .kt-side-game { display: flex; align-items: center; gap: .8rem; }
+        @media (min-width: 1024px) { .kt-side-game { flex-direction: column; text-align: center; } }
+        .kt-side-logo { width: 64px; height: 64px; flex: none; border-radius: 1.1rem; object-fit: cover; border: 2px solid rgba(255, 213, 74, .6); box-shadow: 0 0 20px rgba(192, 38, 211, .5); }
+        @media (min-width: 1024px) { .kt-side-logo { width: 96px; height: 96px; } }
+        .kt-side-initial { display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 900; color: #ffd54a; background: #3b1a7a; }
+        .kt-side-title { font-size: 1.15rem; font-weight: 800; line-height: 1.25; color: #f4ecff; }
+        @media (min-width: 1024px) { .kt-steps { margin-top: 1rem; display: grid; gap: .4rem; } }
+        .kt-steps li { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border-radius: .8rem; font-size: .85rem; font-weight: 600; color: #c4b5fd; border: 1px solid transparent; }
+        .kt-steps li span { width: 1.5rem; height: 1.5rem; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .75rem; font-weight: 800; background: rgba(255, 255, 255, .08); }
+        .kt-steps li.is-current { color: #fff; background: linear-gradient(90deg, rgba(168, 85, 247, .55), rgba(109, 40, 217, .35)); border-color: rgba(216, 180, 254, .5); }
+        .kt-steps li.is-current span, .kt-steps li.is-done span { color: var(--c-primary-ink, #1a0a00); background: var(--c-primary, #f5b301); }
+        .kt-steps li.is-done { color: #e9ddff; }
         .kt-step { display: flex; align-items: center; gap: .6rem; font-weight: 800; color: #f4ecff; }
         .kt-step-no { width: 1.8rem; height: 1.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .85rem; font-weight: 900;
             color: var(--c-primary-ink, #1a0a00); background: linear-gradient(180deg, color-mix(in srgb, var(--c-primary, #f5b301) 65%, #fff), var(--c-primary, #f5b301)); }
