@@ -11,6 +11,7 @@ use App\Services\AuditService;
 use App\Services\Pricing\PricingService;
 use App\Support\Money;
 use Illuminate\Support\Facades\Cache;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -27,6 +28,7 @@ class CatalogSyncService
         private readonly TopUpProviderRegistry $providers,
         private readonly PricingService $pricing,
         private readonly AuditService $audit,
+        private readonly ProviderImportService $import,
     ) {
     }
 
@@ -218,6 +220,7 @@ class CatalogSyncService
             $summary['offers'] += count($data['offers']);
         });
 
+        $this->fillMissingFields($providerName, $categoryId);
         $this->syncProducts($providerName, $categoryId, $byId, $summary);
     }
 
@@ -263,6 +266,27 @@ class CatalogSyncService
 
             if (! $updated->is_available) {
                 $updated->forceFill(['is_available' => true])->save();
+            }
+        }
+    }
+
+    /**
+     * A linked game without player fields would show no User ID / Server ID boxes and its orders could
+     * never be delivered, so give it the supplier's fields. Games that already have fields are left alone.
+     */
+    private function fillMissingFields(string $providerName, string $categoryId): void
+    {
+        $games = Game::query()
+            ->where('provider', $providerName)
+            ->where('provider_category_id', $categoryId)
+            ->whereDoesntHave('fields')
+            ->get();
+
+        foreach ($games as $game) {
+            try {
+                $this->import->importFields($game);
+            } catch (DomainException) {
+                // No fields known for this category: nothing to copy.
             }
         }
     }

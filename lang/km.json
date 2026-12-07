@@ -348,5 +348,13 @@
     "Privacy policy": "គោលការណ៍ឯកជនភាព",
     "Explore games and top up now": "ស្វែងរកហ្គេម ហើយបញ្ចូលឥឡូវនេះ",
     "Weekend promotion": "ប្រូម៉ូសិនចុងសប្តាហ៍",
-    "Weekend promotion — top up now and get more bonus": "ប្រូម៉ូសិនចុងសប្តាហ៍ — បញ្ចូលឥឡូវនេះ ទទួលបានប្រាក់រង្វាន់បន្ថែម"
+    "Weekend promotion — top up now and get more bonus": "ប្រូម៉ូសិនចុងសប្តាហ៍ — បញ្ចូលឥឡូវនេះ ទទួលបានប្រាក់រង្វាន់បន្ថែម",
+    "Enter your game user ID": "បញ្ចូល User ID ក្នុងហ្គេមរបស់អ្នក",
+    "Enter your server ID": "បញ្ចូល Server ID របស់អ្នក",
+    "Enter your :field": "បញ្ចូល :field របស់អ្នក",
+    "Enter your in-game user ID": "បញ្ចូល User ID ដែលមាននៅក្នុងហ្គេម",
+    "Enter your game server ID": "បញ្ចូល Server ID របស់ហ្គេម",
+    "Note:": "ចំណាំ៖",
+    "Make sure your User ID and Server ID are correct. Incorrect information may result in failed delivery.": "សូមប្រាកដថា User ID និង Server ID របស់អ្នកត្រឹមត្រូវ។ ព័ត៌មានមិនត្រឹមត្រូវអាចធ្វើឱ្យការបញ្ចូលបរាជ័យ។",
+    "Make sure your User ID is correct. Incorrect information may result in failed delivery.": "សូមប្រាកដថា User ID របស់អ្នកត្រឹមត្រូវ។ ព័ត៌មានមិនត្រឹមត្រូវអាចធ្វើឱ្យការបញ្ចូលបរាជ័យ។"
 }

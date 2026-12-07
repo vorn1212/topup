@@ -102,6 +102,40 @@ class CatalogSyncTest extends TestCase
         $this->assertSame('player_id', $category->fields[0]['key']);
     }
 
+    public function test_a_linked_game_without_player_fields_gets_user_id_and_server_id_boxes(): void
+    {
+        Http::fake(['*/v1/games/fields' => Http::response(['success' => true, 'info' => ['fields' => ['userid', 'zoneid']]])] + $this->responses());
+
+        $this->sync();
+
+        $fields = $this->game->fields()->get();
+        $this->assertSame(['player_id', 'server_id'], $fields->pluck('provider_field_name')->all());
+        $this->assertSame(['User ID', 'Server ID'], $fields->pluck('label')->all());
+        $this->assertTrue($fields->every(fn ($f) => $f->required));
+    }
+
+    public function test_a_game_that_already_has_fields_keeps_them(): void
+    {
+        $this->makeField($this->game)->forceFill(['label' => 'Game ID'])->save();
+        $this->fakeCatalog();
+
+        $this->sync();
+        $this->sync();
+
+        $fields = $this->game->fields()->get();
+        $this->assertCount(1, $fields);
+        $this->assertSame('Game ID', $fields[0]->label);
+    }
+
+    public function test_a_game_with_no_fields_at_g2bulk_still_asks_for_the_user_id(): void
+    {
+        Http::fake(['*/v1/games/fields' => Http::response(['success' => true, 'info' => ['fields' => []]])] + $this->responses());
+
+        $this->sync();
+
+        $this->assertSame(['player_id'], $this->game->fields()->pluck('provider_field_name')->all());
+    }
+
     public function test_only_linked_categories_are_fetched_in_detail(): void
     {
         $this->fakeCatalog();

@@ -223,7 +223,17 @@ class G2BulkService implements CatalogTopUpProvider
                 default => preg_replace('/[^a-z0-9_]/', '_', $key),
             };
             if ($target === '' || $target === null) continue;
-            $result[$target] = ['key' => $target, 'label' => Str::headline($target), 'type' => 'text'];
+            $label = match ($target) {
+                'player_id' => 'User ID',
+                'server_id' => 'Server ID',
+                default => Str::headline($target),
+            };
+            $result[$target] = ['key' => $target, 'label' => $label, 'type' => 'text'];
+        }
+
+        // Every G2Bulk top-up is sent to a player account, so there is always at least a User ID box.
+        if ($result === []) {
+            $result['player_id'] = ['key' => 'player_id', 'label' => 'User ID', 'type' => 'text'];
         }
 
         return array_values($result);

@@ -83,9 +83,20 @@
                     <h2 class="kt-step mb-4"><span class="kt-step-no">1</span> {{ __('Player information') }}</h2>
 
                     @forelse ($fields as $field)
-                        @php $name = $field->provider_field_name; @endphp
-                        <div class="mb-3">
-                            <label class="block text-sm font-medium text-gray-700" for="field_{{ $name }}">
+                        @php
+                            $name = $field->provider_field_name;
+                            $isServer = in_array($name, ['server_id', 'zone_id'], true);
+                            $isPlayer = in_array($name, ['player_id', 'user_id', 'uid'], true);
+                            $placeholder = $isPlayer ? __('Enter your game user ID') : ($isServer ? __('Enter your server ID') : __('Enter your :field', ['field' => __($field->label)]));
+                            $hint = $isPlayer ? __('Enter your in-game user ID') : ($isServer ? __('Enter your game server ID') : null);
+                        @endphp
+                        <div class="mb-4">
+                            <label class="kt-field-label" for="field_{{ $name }}">
+                                @if ($isServer)
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>
+                                @else
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.8-4.4 4.3-7 8.5-7s7.7 2.6 8.5 7z"/></svg>
+                                @endif
                                 {{ __($field->label) }}
                                 @if ($field->required)<span class="text-red-500">*</span>@endif
                             </label>
@@ -100,14 +111,26 @@
                             @else
                                 <input id="field_{{ $name }}" name="fields[{{ $name }}]" type="text" autocomplete="off"
                                        inputmode="{{ $field->type === 'number' ? 'numeric' : 'text' }}"
-                                       value="{{ old('fields.'.$name) }}" @required($field->required) class="{{ $input }}" />
+                                       value="{{ old('fields.'.$name) }}" placeholder="{{ $placeholder }}" @required($field->required) class="{{ $input }}" />
                             @endif
 
+                            @if ($hint)
+                                <p class="kt-field-hint">{{ $hint }}</p>
+                            @endif
                             <x-input-error :messages="$errors->get('fields.'.$name)" class="mt-1" />
                         </div>
                     @empty
                         <p class="text-sm text-gray-500">{{ __('No player information is needed for this game.') }}</p>
                     @endforelse
+
+                    @if ($fields->isNotEmpty())
+                        <p class="kt-field-note">
+                            <strong>{{ __('Note:') }}</strong>
+                            {{ $fields->contains(fn ($f) => in_array($f->provider_field_name, ['server_id', 'zone_id'], true))
+                                ? __('Make sure your User ID and Server ID are correct. Incorrect information may result in failed delivery.')
+                                : __('Make sure your User ID is correct. Incorrect information may result in failed delivery.') }}
+                        </p>
+                    @endif
 
                     {{-- Automatic player check: the result card appears right under the text boxes --}}
                     @if ($validationReady)
@@ -194,6 +217,11 @@
         .kt-steps li.is-current { color: #fff; background: linear-gradient(90deg, rgba(168, 85, 247, .55), rgba(109, 40, 217, .35)); border-color: rgba(216, 180, 254, .5); }
         .kt-steps li.is-current span, .kt-steps li.is-done span { color: var(--c-primary-ink, #1a0a00); background: var(--c-primary, #f5b301); }
         .kt-steps li.is-done { color: #e9ddff; }
+        .kt-field-label { display: flex; align-items: center; gap: .4rem; margin-bottom: .35rem; font-size: .9rem; font-weight: 700; color: #f4ecff; }
+        .kt-field-label svg { color: var(--kt-gold, #ffc107); }
+        .kt-field-hint { margin-top: .3rem; font-size: .75rem; color: rgba(221, 214, 254, .65); }
+        .kt-field-note { margin-top: .5rem; padding: .7rem .85rem; border-radius: .75rem; font-size: .8rem; line-height: 1.45; color: #c7d2fe; background: rgba(30, 27, 75, .55); border: 1px solid rgba(99, 102, 241, .35); }
+        .kt-field-note strong { color: #a5b4fc; }
         .kt-step { display: flex; align-items: center; gap: .6rem; font-weight: 800; color: #f4ecff; }
         .kt-step-no { width: 1.8rem; height: 1.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .85rem; font-weight: 900;
             color: var(--c-primary-ink, #1a0a00); background: linear-gradient(180deg, color-mix(in srgb, var(--c-primary, #f5b301) 65%, #fff), var(--c-primary, #f5b301)); }
