@@ -24,10 +24,8 @@ class PlayerValidationTest extends TestCase
         parent::setUp();
 
         config([
-            'rechargegames.api_key' => 'test-key-123',
-            'fazercards.api_key' => 'test-key-123',
-            'fazercards.base_url' => 'https://api.fzr.cards/api/v2',
-            'fazercards.retry_sleep_ms' => 0,
+            'g2bulk.api_key' => 'test-key-123',
+            'g2bulk.base_url' => 'https://api.g2bulk.com',
         ]);
 
         $this->game = $this->makeGame([
@@ -54,19 +52,9 @@ class PlayerValidationTest extends TestCase
         $field->save();
     }
 
-    private function fakeProvider(array $listedFields = ['player_id']): void
+    private function fakeProvider(): void
     {
-        Http::fake(['*/topups/validate-id*' => function (Request $request) use ($listedFields) {
-            if ($request->method() === 'GET') {
-                return Http::response(['ok' => true, 'items' => [[
-                    'category_id' => 'pubg_mobile',
-                    'name' => 'PUBG Mobile',
-                    'fields' => array_map(fn ($key) => ['key' => $key, 'label' => $key, 'type' => 'text'], $listedFields),
-                ]]]);
-            }
-
-            return Http::response(['ok' => true, 'category_id' => 'pubg_mobile', 'valid' => true, 'player_name' => 'PlayerNick', 'region' => 'SEA']);
-        }]);
+        Http::fake(['*/v1/games/checkPlayerId' => Http::response(['success' => true, 'valid' => 'valid', 'name' => 'PlayerNick'])]);
     }
 
     private function check(array $fields, ?User $as = null)
@@ -90,8 +78,9 @@ class PlayerValidationTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.supported', true)
             ->assertJsonPath('data.valid', true)
-            ->assertJsonPath('data.player_name', 'PlayerNick')
-            ->assertJsonPath('data.region', 'SEA');
+            ->assertJsonPath('data.player_name', 'PlayerNick');
+
+        Http::assertSent(fn (Request $r) => $r['game'] === 'pubg_mobile' && $r['user_id'] === '123456789');
     }
 
     public function test_invalid_input_is_rejected_without_calling_the_provider(): void
@@ -119,11 +108,7 @@ class PlayerValidationTest extends TestCase
 
     public function test_a_provider_failure_gives_a_friendly_message_and_no_provider_text(): void
     {
-        Http::fake(['*/topups/validate-id*' => function (Request $request) {
-            return $request->method() === 'GET'
-                ? Http::response(['ok' => true, 'items' => [['category_id' => 'pubg_mobile', 'name' => 'PUBG', 'fields' => [['key' => 'player_id', 'label' => 'P', 'type' => 'text']]]]])
-                : Http::response(['ok' => false, 'error' => 'secret internal failure'], 500);
-        }]);
+        Http::fake(['*/v1/games/checkPlayerId' => Http::response(['success' => false, 'message' => 'secret internal failure'], 500)]);
 
         $response = $this->check(['player_id' => '123456789'])->assertStatus(503);
 
@@ -138,19 +123,20 @@ class PlayerValidationTest extends TestCase
         $this->check(['player_id' => '123456789'])->assertOk();
         $this->check(['player_id' => '123456789'])->assertOk();
 
-        // One request for the provider's game list and ONE validation call in total.
-        Http::assertSentCount(2);
+        // ONE validation call in total.
+        Http::assertSentCount(1);
     }
 
-    public function test_only_fields_the_provider_expects_are_forwarded(): void
+    public function test_only_the_games_own_fields_are_forwarded(): void
     {
         $this->addField($this->game, 'server_id', 'Server ID');
-        $this->fakeProvider(['player_id']);
+        $this->fakeProvider();
 
         $this->check(['player_id' => '123456789', 'server_id' => '2001', 'junk' => 'x'])->assertOk();
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST'
-            && array_keys((array) $r['fields']) === ['player_id']);
+        Http::assertSent(fn (Request $r) => $r['user_id'] === '123456789'
+            && $r['server_id'] === '2001'
+            && ! str_contains($r->body(), 'junk'));
     }
 
     public function test_suspended_users_and_inactive_games_are_blocked(): void

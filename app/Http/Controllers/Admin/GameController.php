@@ -21,7 +21,7 @@ use App\Exceptions\ProviderException;
 use App\Models\Product;
 use App\Models\ProviderCategory;
 use App\Models\ProviderOffer;
-use App\Services\TopUp\RechargeGamesService;
+use App\Services\TopUp\TopUpProviderRegistry;
 use Illuminate\Support\Facades\Cache;
 
 class GameController extends Controller
@@ -64,6 +64,7 @@ class GameController extends Controller
 
         try {
             $game = new Game(Arr::except($data, self::NON_COLUMNS));
+            $game->provider = config('topup.provider', 'g2bulk');
             $game->slug = ($data['slug'] ?? null) ?: Game::uniqueSlug($data['name']);
             $game->sort_order = (int) ($data['sort_order'] ?? 0);
 
@@ -99,8 +100,9 @@ class GameController extends Controller
             ->with('status', 'Game created. Add the player fields customers must fill in below.');
     }
 
-    public function edit(Game $game, RechargeGamesService $provider): View
+    public function edit(Game $game, TopUpProviderRegistry $providers): View
     {
+        $provider = $providers->catalog($game->provider);
         $game->load('fields');
 
         $mirror = null;
@@ -109,12 +111,12 @@ class GameController extends Controller
 
         if (filled($game->provider_category_id)) {
             $mirror = ProviderCategory::query()
-                ->where('provider', 'rechargegames')
+                ->where('provider', $game->provider)
                 ->where('provider_category_id', $game->provider_category_id)
                 ->first();
 
             $offerCount = ProviderOffer::query()
-                ->where('provider', 'rechargegames')
+                ->where('provider', $game->provider)
                 ->where('provider_category_id', $game->provider_category_id)
                 ->where('is_available', true)
                 ->count();
@@ -127,7 +129,7 @@ class GameController extends Controller
 
         return view('admin.games.form', [
             'game' => $game,
-            'validatable' => $this->validatableGames($provider),
+            'validatable' => $this->validatableGames($provider, $game->provider),
             'mirror' => $mirror,
             'offerCount' => $offerCount,
             'importedCount' => $importedCount,
@@ -139,14 +141,33 @@ class GameController extends Controller
      *
      * @return list<array{category_id:string,name:string,fields:list<array<string,string>>}>|null
      */
-    private function validatableGames(RechargeGamesService $provider): ?array
+    private function validatableGames(\App\Contracts\CatalogTopUpProvider $provider, string $providerName): ?array
     {
-        if (! $provider->isConfigured()) {
+        if (! $provider->isConfigured() && $providerName !== 'g2bulk') {
             return null;
         }
 
+        // G2Bulk's public games list is the full catalog, not a list of games with
+        // player-check fields loaded. Only show categories with a known player_id.
+        if ($providerName === 'g2bulk') {
+            return ProviderCategory::query()
+                ->where('provider', 'g2bulk')
+                ->whereNotNull('fields')
+                ->orderBy('name')
+                ->get(['provider_category_id', 'name', 'fields'])
+                ->filter(fn (ProviderCategory $category) => collect($category->fields ?? [])
+                    ->contains(fn (array $field) => ($field['key'] ?? null) === 'player_id'))
+                ->map(fn (ProviderCategory $category) => [
+                    'category_id' => $category->provider_category_id,
+                    'name' => $category->name,
+                    'fields' => $category->fields,
+                ])
+                ->values()
+                ->all();
+        }
+
         try {
-            return Cache::remember('rechargegames:validatable', 3600, fn () => $provider->getValidatableGames());
+            return Cache::remember($providerName.':validatable', 3600, fn () => $provider->getValidatableGames());
         } catch (ProviderException) {
             return null;
         }

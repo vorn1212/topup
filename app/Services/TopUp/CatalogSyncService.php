@@ -23,10 +23,8 @@ use RuntimeException;
  */
 class CatalogSyncService
 {
-    private const PROVIDER = 'rechargegames';
-
     public function __construct(
-        private readonly RechargeGamesService $provider,
+        private readonly TopUpProviderRegistry $providers,
         private readonly PricingService $pricing,
         private readonly AuditService $audit,
     ) {
@@ -38,21 +36,23 @@ class CatalogSyncService
      * @throws RuntimeException when another sync is running
      * @throws ProviderException on an authentication problem or when the category list cannot be read
      */
-    public function sync(): array
+    public function sync(?string $providerName = null): array
     {
-        $lock = Cache::lock('rechargegames:catalog-sync', 900);
+        $providerName ??= $this->providers->defaultKey();
+        $provider = $this->providers->catalog($providerName);
+        $lock = Cache::lock($providerName.':catalog-sync', 900);
 
         if (! $lock->get()) {
-            throw new RuntimeException('A RechargeGames catalog sync is already running.');
+            throw new RuntimeException("A {$providerName} catalog sync is already running.");
         }
 
         try {
-            $summary = $this->run();
+            $summary = $this->run($providerName, $provider);
         } finally {
             $lock->release();
         }
 
-        Cache::put('rechargegames:last_sync', ['at' => now()->toIso8601String()] + $summary, now()->addDays(2));
+        Cache::put($providerName.':last_sync', ['at' => now()->toIso8601String()] + $summary, now()->addDays(2));
 
         $this->audit->log('catalog.synced', null, [], array_merge($summary, [
             'errors' => array_slice($summary['errors'], 0, 20),
@@ -69,12 +69,14 @@ class CatalogSyncService
      * @throws RuntimeException when a sync is already running
      * @throws ProviderException when the provider cannot be read
      */
-    public function syncCategoryNow(string $categoryId): array
+    public function syncCategoryNow(string $categoryId, ?string $providerName = null): array
     {
-        $lock = Cache::lock('rechargegames:catalog-sync', 900);
+        $providerName ??= $this->providers->defaultKey();
+        $provider = $this->providers->catalog($providerName);
+        $lock = Cache::lock($providerName.':catalog-sync', 900);
 
         if (! $lock->get()) {
-            throw new RuntimeException('A RechargeGames catalog sync is already running. Try again in a minute.');
+            throw new RuntimeException("A {$providerName} catalog sync is already running. Try again in a minute.");
         }
 
         try {
@@ -88,7 +90,7 @@ class CatalogSyncService
                 'errors' => [],
             ];
 
-            $this->syncCategory($categoryId, $summary);
+            $this->syncCategory($providerName, $provider, $categoryId, $summary);
 
             return $summary;
         } finally {
@@ -96,7 +98,7 @@ class CatalogSyncService
         }
     }
 
-    private function run(): array
+    private function run(string $providerName, \App\Contracts\CatalogTopUpProvider $provider): array
     {
         $summary = [
             'categories' => 0,
@@ -109,13 +111,13 @@ class CatalogSyncService
         ];
 
         $now = now();
-        $categories = $this->provider->getCategories();
+        $categories = $provider->getCategories();
         $summary['categories'] = count($categories);
 
         foreach (array_chunk($categories, 200) as $chunk) {
             ProviderCategory::upsert(
                 array_map(fn (array $category) => [
-                    'provider' => self::PROVIDER,
+                    'provider' => $providerName,
                     'provider_category_id' => $category['category_id'],
                     'name' => $category['name'],
                     'note' => $category['note'] !== '' ? $category['note'] : null,
@@ -129,7 +131,7 @@ class CatalogSyncService
         }
 
         $linked = Game::query()
-            ->where('provider', self::PROVIDER)
+            ->where('provider', $providerName)
             ->whereNotNull('provider_category_id')
             ->where('provider_category_id', '!=', '')
             ->distinct()
@@ -144,7 +146,7 @@ class CatalogSyncService
             }
 
             try {
-                $this->syncCategory((string) $categoryId, $summary);
+                $this->syncCategory($providerName, $provider, (string) $categoryId, $summary);
             } catch (ProviderException $e) {
                 if ($e->isAuthError()) {
                     throw $e;
@@ -160,9 +162,9 @@ class CatalogSyncService
     /**
      * @param  array<string,mixed>  $summary
      */
-    private function syncCategory(string $categoryId, array &$summary): void
+    private function syncCategory(string $providerName, \App\Contracts\CatalogTopUpProvider $provider, string $categoryId, array &$summary): void
     {
-        $data = $this->provider->getOffers($categoryId);
+        $data = $provider->getOffers($categoryId);
         $summary['skipped_offers'] += $data['skipped'];
 
         if ($data['offers'] === []) {
@@ -175,9 +177,9 @@ class CatalogSyncService
         $now = now();
         $byId = array_column($data['offers'], null, 'offer_id');
 
-        DB::transaction(function () use ($categoryId, $data, $byId, $now, &$summary) {
+        DB::transaction(function () use ($providerName, $categoryId, $data, $byId, $now, &$summary) {
             $category = ProviderCategory::query()->firstOrNew([
-                'provider' => self::PROVIDER,
+                'provider' => $providerName,
                 'provider_category_id' => $categoryId,
             ]);
             $category->name = $data['name'];
@@ -188,7 +190,7 @@ class CatalogSyncService
             foreach (array_chunk($data['offers'], 200) as $chunk) {
                 ProviderOffer::upsert(
                     array_map(fn (array $offer) => [
-                        'provider' => self::PROVIDER,
+                        'provider' => $providerName,
                         'provider_category_id' => $categoryId,
                         'provider_offer_id' => $offer['offer_id'],
                         'name' => $offer['name'],
@@ -205,7 +207,7 @@ class CatalogSyncService
             }
 
             ProviderOffer::query()
-                ->where('provider', self::PROVIDER)
+                ->where('provider', $providerName)
                 ->where('provider_category_id', $categoryId)
                 ->whereNotIn('provider_offer_id', array_keys($byId))
                 ->where('is_available', true)
@@ -214,19 +216,19 @@ class CatalogSyncService
             $summary['offers'] += count($data['offers']);
         });
 
-        $this->syncProducts($categoryId, $byId, $summary);
+        $this->syncProducts($providerName, $categoryId, $byId, $summary);
     }
 
     /**
      * @param  array<string,array{offer_id:string,name:string,price_usd:string}>  $byId
      * @param  array<string,mixed>  $summary
      */
-    private function syncProducts(string $categoryId, array $byId, array &$summary): void
+    private function syncProducts(string $providerName, string $categoryId, array $byId, array &$summary): void
     {
         $products = Product::query()
-            ->where('provider', self::PROVIDER)
+            ->where('provider', $providerName)
             ->whereNotNull('provider_offer_id')
-            ->whereHas('game', fn ($query) => $query->where('provider_category_id', $categoryId))
+            ->whereHas('game', fn ($query) => $query->where('provider', $providerName)->where('provider_category_id', $categoryId))
             ->orderBy('id')
             ->get();
 
@@ -265,7 +267,7 @@ class CatalogSyncService
 
     private function pause(): void
     {
-        $ms = (int) config('rechargegames.sync.delay_ms', 700);
+        $ms = (int) config('topup.sync_delay_ms', 700);
 
         if ($ms > 0) {
             usleep($ms * 1000);

@@ -23,8 +23,6 @@ use InvalidArgumentException;
  */
 class ProviderImportService
 {
-    private const PROVIDER = 'rechargegames';
-
     public function __construct(
         private readonly PricingService $pricing,
         private readonly AuditService $audit,
@@ -41,7 +39,7 @@ class ProviderImportService
         $this->assertLinked($game);
 
         $category = ProviderCategory::query()
-            ->where('provider', self::PROVIDER)
+            ->where('provider', $game->provider)
             ->where('provider_category_id', $game->provider_category_id)
             ->first();
 
@@ -93,7 +91,7 @@ class ProviderImportService
         $this->assertLinked($game);
 
         $offers = ProviderOffer::query()
-            ->where('provider', self::PROVIDER)
+            ->where('provider', $game->provider)
             ->where('provider_category_id', $game->provider_category_id)
             ->where('is_available', true)
             ->orderBy('provider_cost')
@@ -108,7 +106,7 @@ class ProviderImportService
         $existing = array_flip(
             Product::query()
                 ->where('game_id', $game->id)
-                ->where('provider', self::PROVIDER)
+                ->where('provider', $game->provider)
                 ->whereNotNull('provider_offer_id')
                 ->pluck('provider_offer_id')
                 ->all()
@@ -136,6 +134,7 @@ class ProviderImportService
                         'sort_order' => $position,
                     ]);
                     $product->game_id = $game->id;
+                    $product->provider = $game->provider;
                     $product->sku = $this->sku($game);
                     $product->provider_offer_id = $offer->provider_offer_id;
                     $product->is_available = true;

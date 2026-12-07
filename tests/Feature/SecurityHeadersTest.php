@@ -111,10 +111,8 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString('max-age=600', (string) $response->headers->get('Cache-Control'));
     }
 
-    public function test_the_webhook_never_answers_with_a_server_error_on_junk(): void
+    public function test_the_old_webhook_address_never_answers_with_a_server_error_on_junk(): void
     {
-        config(['rechargegames.webhook_secret' => null]);
-
         $this->call('POST', '/webhooks/rechargegames', [], [], [], ['CONTENT_TYPE' => 'application/json'], 'not json at all')
             ->assertNotFound();
     }

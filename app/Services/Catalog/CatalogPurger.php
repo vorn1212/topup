@@ -127,7 +127,7 @@ class CatalogPurger
             }
         });
 
-        Cache::forget('rechargegames:validatable');
+        Cache::forget(app(\App\Services\TopUp\TopUpProviderRegistry::class)->defaultKey().':validatable');
 
         return $total;
     }

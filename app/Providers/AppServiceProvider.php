@@ -9,8 +9,7 @@ use App\Models\User;
 use App\Services\Payment\BakongClient;
 use App\Services\Payment\BakongPaymentService;
 use App\Services\Payment\FakeBakongGateway;
-use App\Services\TopUp\FakeTopUpProvider;
-use App\Services\TopUp\RechargeGamesService;
+use App\Services\TopUp\TopUpProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -32,9 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
         // The fake provider can NEVER be used outside local/testing, whatever .env says.
         $this->app->bind(TopUpProvider::class, function ($app) {
-            return config('rechargegames.fake') && $app->environment(['local', 'testing'])
-                ? $app->make(FakeTopUpProvider::class)
-                : $app->make(RechargeGamesService::class);
+            return $app->make(TopUpProviderRegistry::class)->orders(
+                $app->make(TopUpProviderRegistry::class)->defaultKey()
+            );
         });
     }
 

@@ -2,7 +2,6 @@
 
 namespace App\Services\TopUp;
 
-use App\Contracts\TopUpProvider;
 use App\Enums\OrderStatus;
 use App\Enums\ProviderOrderStatus;
 use App\Exceptions\ProviderException;
@@ -34,7 +33,7 @@ class OrderProcessor
     private const FAILED = ['failed', 'fail', 'error', 'canceled', 'cancelled', 'rejected', 'refund', 'refunded'];
 
     public function __construct(
-        private readonly TopUpProvider $provider,
+        private readonly TopUpProviderRegistry $providers,
         private readonly RefundService $refunds,
     ) {
     }
@@ -49,10 +48,10 @@ class OrderProcessor
             return;
         }
 
-        [$categoryId, $offerId, $fields, $key, $attempt] = $claim;
+        [$providerName, $categoryId, $offerId, $fields, $key, $attempt] = $claim;
 
         try {
-            $result = $this->provider->createOrder($categoryId, $offerId, $fields, $key);
+            $result = $this->providers->orders($providerName)->createOrder($categoryId, $offerId, $fields, $key);
         } catch (Throwable $e) {
             $this->submitFailed($providerOrderId, $e, $attempt);
 
@@ -65,7 +64,7 @@ class OrderProcessor
     /**
      * Take the order for sending. Returns null when it is not ours to send.
      *
-     * @return array{0:string,1:string,2:array<string,mixed>,3:string,4:int}|null
+     * @return array{0:string,1:string,2:string,3:array<string,mixed>,4:string,5:int}|null
      */
     private function claim(int $providerOrderId): ?array
     {
@@ -96,6 +95,7 @@ class OrderProcessor
             ])->save();
 
             return [
+                $po->provider,
                 $po->category_id,
                 $po->offer_id,
                 (array) ($po->request_payload['fields'] ?? []),
@@ -147,7 +147,7 @@ class OrderProcessor
         if (! $e instanceof ProviderException) {
             report($e);
         } elseif ($e->isAuthError()) {
-            Log::critical('RechargeGames rejected our API key while submitting an order.', ['provider_order' => $providerOrderId]);
+            Log::critical('The top-up provider rejected our API key while submitting an order.', ['provider_order' => $providerOrderId]);
         }
 
         $orderId = (int) ProviderOrder::query()->whereKey($providerOrderId)->value('order_id');
@@ -211,7 +211,7 @@ class OrderProcessor
         }
 
         try {
-            $remote = $this->provider->getOrder($po->provider_order_id);
+            $remote = $this->providers->orders($po->provider)->getOrder($po->provider_order_id, $po->category_id);
         } catch (Throwable $e) {
             $this->checkFailed($providerOrderId, $e);
 
@@ -262,7 +262,7 @@ class OrderProcessor
     private function checkFailed(int $providerOrderId, Throwable $e): void
     {
         if ($e instanceof ProviderException && $e->isAuthError()) {
-            Log::critical('RechargeGames rejected our API key while checking an order.', ['provider_order' => $providerOrderId]);
+            Log::critical('The top-up provider rejected our API key while checking an order.', ['provider_order' => $providerOrderId]);
         } elseif (! $e instanceof ProviderException) {
             report($e);
         }

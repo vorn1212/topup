@@ -19,33 +19,33 @@
     $isStaff = auth()->user()->isStaff();
 @endphp
 
-<nav x-data="{ open: false }" class="bg-white site-nav border-b border-gray-100">
+<nav x-data="{ open: false }" class="bg-white site-nav kt-account-nav border-b border-gray-100">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
+        <div class="flex justify-between h-[72px]">
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('home') }}">
-                        <x-brand-logo img-class="h-9 w-auto" text-class="text-lg font-bold" />
+                    <a href="{{ route('home') }}" class="kt-account-brand">
+                        <x-brand-logo img-class="h-10 w-auto" text-class="text-lg font-bold" />
                     </a>
                 </div>
 
                 <!-- Navigation Links -->
-                <div class="hidden space-x-5 lg:-my-px lg:ms-8 lg:flex xl:ms-10 xl:space-x-7">
+                <div class="hidden space-x-5 lg:-my-px lg:ms-8 lg:flex xl:ms-10 xl:space-x-7 kt-account-links">
                     @foreach ($links as $link)
-                        <x-nav-link class="nav-ink-link" :href="route($link['route'])" :active="request()->routeIs($link['active'])">
+                        <a href="{{ route($link['route']) }}" @class(['nav-ink-link', 'kt-account-link', 'is-active' => request()->routeIs($link['active'])])>
                             {{ __($link['label']) }}
                             @if ($link['route'] === 'notifications.index' && $unread > 0)
                                 <span class="ms-1 rounded-full bg-red-600 px-1.5 text-xs text-white">{{ $unread > 99 ? '99+' : $unread }}</span>
                             @endif
-                        </x-nav-link>
+                        </a>
                     @endforeach
 
                     @if ($isStaff)
-                        <x-nav-link class="nav-ink-link" :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                        <a href="{{ route('admin.dashboard') }}" @class(['nav-ink-link', 'kt-account-link', 'is-active' => request()->routeIs('admin.*')])>
                             {{ __('Admin') }}
-                        </x-nav-link>
+                        </a>
                     @endif
                 </div>
             </div>
@@ -58,7 +58,7 @@
 
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
-                        <button class="nav-ink-link inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-transparent hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
+                        <button class="nav-ink-link kt-account-user inline-flex items-center px-3 py-2 text-sm leading-4 font-medium rounded-md bg-transparent focus:outline-none transition ease-in-out duration-150">
                             <div>{{ Auth::user()->name }}</div>
 
                             <div class="ms-1">

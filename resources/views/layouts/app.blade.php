@@ -11,7 +11,7 @@
       content="@yield('meta_keywords', 'Keo Topup,keo topup, game top up Cambodia, MLBB diamonds Cambodia, Free Fire diamonds, PUBG Mobile UC, online game recharge Cambodia')">
 
         <title>{{ config('app.name', 'Laravel') }}</title>
-        <link rel="icon" href="https://www.keotopup.com/favicon.png">
+        <link rel="icon" type="image/png" href="{{ app(\App\Services\SiteSettings::class)->faviconUrl() ?: asset('art/keo-icon-v2.png') }}">
 
         @include('layouts._fonts')
         @include('layouts._branding')
@@ -42,6 +42,10 @@
                 {{ $slot }}
             </main>
         </div>
+
+        @unless (request()->routeIs('admin.*'))
+            @include('layouts._site-footer')
+        @endunless
 
         @unless (request()->routeIs('admin.*'))
             @include('layouts._bottom-nav')

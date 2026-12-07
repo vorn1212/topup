@@ -15,13 +15,14 @@ use Illuminate\Support\Facades\Http;
 use Tests\Concerns\MakesCatalog;
 use Tests\TestCase;
 
+/** The G2Bulk catalogue sync: games, packages, live costs and availability. */
 class CatalogSyncTest extends TestCase
 {
     use MakesCatalog, RefreshDatabase;
 
-    private const K60 = 'topup/pubg-mobile/global/60 UC';
+    private const K60 = '60 UC';
 
-    private const K325 = 'topup/pubg-mobile/global/325 UC';
+    private const K325 = '325 UC';
 
     private $game;
 
@@ -30,51 +31,43 @@ class CatalogSyncTest extends TestCase
         parent::setUp();
 
         config([
-            'rechargegames.api_key' => 'gv_live_test-key-123',
-            'rechargegames.base_url' => 'https://api.rechargegame.games',
-            'rechargegames.retry_sleep_ms' => 0,
-            'rechargegames.sync.delay_ms' => 0,
+            'g2bulk.api_key' => 'test-key-123',
+            'g2bulk.base_url' => 'https://api.g2bulk.com',
+            'topup.sync_delay_ms' => 0,
         ]);
 
-        $this->game = $this->makeGame(['slug' => 'pubg-mobile', 'provider_category_id' => 'pubg-mobile/global']);
+        $this->game = $this->makeGame(['slug' => 'pubg-mobile', 'provider_category_id' => 'pubgm']);
     }
 
-    private function productsBody(?array $products = null): array
+    /** @return list<array{name:string,amount:mixed}> */
+    private static function defaultCatalogue(): array
     {
         return [
-            'currency' => 'USDT',
-            'categories' => [
-                [
-                    'slug' => 'pubg-mobile',
-                    'name' => 'PUBG Mobile',
-                    'kind' => 'topup',
-                    'groups' => [[
-                        'slug' => 'global',
-                        'products' => $products ?? [
-                            ['name' => '60 UC', 'price' => '0.9000', 'delivery' => 'player_id', 'product_key' => self::K60],
-                            ['name' => '325 UC', 'price' => '4.50', 'delivery' => 'player_id', 'product_key' => self::K325],
-                        ],
-                    ]],
-                ],
-                [
-                    'slug' => 'other-game',
-                    'name' => 'Other Game',
-                    'kind' => 'topup',
-                    'groups' => [[
-                        'slug' => 'global',
-                        'products' => [['name' => '10 Gems', 'price' => '0.10', 'delivery' => 'player_id', 'product_key' => 'topup/other-game/global/10 Gems']],
-                    ]],
-                ],
-            ],
+            ['name' => self::K60, 'amount' => '0.9000'],
+            ['name' => self::K325, 'amount' => 4.5],
         ];
     }
 
-    private function fakeCatalog(?array $products = null): void
+    /** @return array<string, \GuzzleHttp\Promise\PromiseInterface> */
+    private function responses(?array $catalogue = null): array
     {
-        // Start from a clean fake so a second call really replaces the first one.
-        Http::swap(new HttpFactory);
+        return [
+            '*/v1/games/pubgm/catalogue' => Http::response(['success' => true, 'game' => ['code' => 'pubgm', 'name' => 'PUBG Mobile'], 'catalogues' => $catalogue ?? self::defaultCatalogue()]),
+            '*/v1/games/fields' => Http::response(['success' => true, 'info' => ['fields' => ['userid']]]),
+            '*/v1/games' => Http::response(['success' => true, 'games' => [
+                ['code' => 'pubgm', 'name' => 'PUBG Mobile'],
+                ['code' => 'other_game', 'name' => 'Other Game'],
+            ]]),
+        ];
+    }
 
-        Http::fake(['*/v1/products*' => Http::response($this->productsBody($products))]);
+    private function fakeCatalog(?array $catalogue = null): void
+    {
+        // Start from a clean fake so a second call really replaces the first one, and keep real requests blocked.
+        Http::swap(new HttpFactory);
+        Http::preventStrayRequests();
+
+        Http::fake($this->responses($catalogue));
     }
 
     private function sync(): array
@@ -98,14 +91,14 @@ class CatalogSyncTest extends TestCase
         $this->assertSame(2, $summary['offers']);
         $this->assertSame([], $summary['errors']);
 
-        $this->assertDatabaseHas('provider_categories', ['provider_category_id' => 'pubg-mobile/global', 'name' => 'PUBG Mobile (Global)']);
-        $this->assertDatabaseHas('provider_categories', ['provider_category_id' => 'other-game/global']);
+        $this->assertDatabaseHas('provider_categories', ['provider' => 'g2bulk', 'provider_category_id' => 'pubgm', 'name' => 'PUBG Mobile']);
+        $this->assertDatabaseHas('provider_categories', ['provider' => 'g2bulk', 'provider_category_id' => 'other_game']);
         $this->assertDatabaseHas('provider_offers', [
-            'provider_category_id' => 'pubg-mobile/global', 'provider_offer_id' => self::K60, 'provider_cost' => '0.9000', 'is_available' => 1,
+            'provider' => 'g2bulk', 'provider_category_id' => 'pubgm', 'provider_offer_id' => self::K60, 'provider_cost' => '0.9000', 'is_available' => 1,
         ]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'catalog.synced']);
 
-        $category = ProviderCategory::where('provider_category_id', 'pubg-mobile/global')->firstOrFail();
+        $category = ProviderCategory::where('provider_category_id', 'pubgm')->firstOrFail();
         $this->assertSame('player_id', $category->fields[0]['key']);
     }
 
@@ -115,8 +108,8 @@ class CatalogSyncTest extends TestCase
 
         $this->sync();
 
-        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'game=other-game'));
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'game=pubg-mobile'));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/v1/games/other_game/'));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/v1/games/pubgm/catalogue'));
     }
 
     public function test_markup_products_follow_the_new_cost_and_history_is_written(): void
@@ -178,7 +171,7 @@ class CatalogSyncTest extends TestCase
 
     public function test_a_product_whose_offer_disappeared_becomes_unavailable_and_returns_later(): void
     {
-        $gone = $this->linkedProduct('topup/pubg-mobile/global/Gone', '0.80', MarkupType::FixedMarkup, '0.20');
+        $gone = $this->linkedProduct('Gone', '0.80', MarkupType::FixedMarkup, '0.20');
         $hidden = $this->linkedProduct(self::K60, '0.80', MarkupType::FixedMarkup, '0.20', ['is_available' => false]);
         $this->fakeCatalog();
 
@@ -189,16 +182,17 @@ class CatalogSyncTest extends TestCase
         $this->assertTrue($hidden->fresh()->is_available);
     }
 
-    public function test_an_out_of_stock_product_becomes_unavailable(): void
+    public function test_a_package_without_a_price_becomes_unavailable(): void
     {
         $product = $this->linkedProduct(self::K60, '0.80', MarkupType::FixedMarkup, '0.20');
         $this->fakeCatalog([
-            ['name' => '60 UC', 'price' => '0.9000', 'delivery' => 'player_id', 'product_key' => self::K60, 'out_of_stock' => true],
-            ['name' => '325 UC', 'price' => '4.50', 'delivery' => 'player_id', 'product_key' => self::K325],
+            ['name' => self::K60, 'amount' => 0],
+            ['name' => self::K325, 'amount' => '4.50'],
         ]);
 
-        $this->sync();
+        $summary = $this->sync();
 
+        $this->assertSame(1, $summary['skipped_offers']);
         $this->assertFalse($product->fresh()->is_available);
     }
 
@@ -207,7 +201,7 @@ class CatalogSyncTest extends TestCase
         $this->fakeCatalog();
         $this->sync();
 
-        $this->fakeCatalog([['name' => '60 UC', 'price' => '0.9000', 'delivery' => 'player_id', 'product_key' => self::K60]]);
+        $this->fakeCatalog([['name' => self::K60, 'amount' => '0.9000']]);
         $this->sync();
 
         $this->assertDatabaseHas('provider_offers', ['provider_offer_id' => self::K60, 'is_available' => 1]);
@@ -229,25 +223,25 @@ class CatalogSyncTest extends TestCase
 
     public function test_one_failing_category_does_not_stop_the_others(): void
     {
-        $this->makeGame(['slug' => 'broken-game', 'provider_category_id' => 'bad-game/global']);
+        $this->makeGame(['slug' => 'broken-game', 'provider_category_id' => 'bad_game']);
         $product = $this->linkedProduct(self::K60, '0.80', MarkupType::FixedMarkup, '0.20');
 
-        Http::fake([
-            '*game=bad-game*' => Http::response(['error' => ['code' => 'not_found', 'message' => 'Category not found']], 404),
-            '*/v1/products*' => Http::response($this->productsBody()),
-        ]);
+        Http::fake(['*/v1/games/bad_game/catalogue' => Http::response(['success' => false, 'message' => 'Game not found'], 404)] + $this->responses());
 
         $summary = $this->sync();
 
         $this->assertCount(1, $summary['errors']);
-        $this->assertStringContainsString('bad-game/global', $summary['errors'][0]);
+        $this->assertStringContainsString('bad_game', $summary['errors'][0]);
         $this->assertSame('0.9000', $product->fresh()->provider_cost);
     }
 
     public function test_an_authentication_error_stops_the_whole_sync(): void
     {
         $product = $this->linkedProduct(self::K60, '0.80', MarkupType::FixedMarkup, '0.20');
-        Http::fake(['*' => Http::response(['error' => ['code' => 'invalid_api_key', 'message' => 'Invalid API key']], 401)]);
+        Http::fake([
+            '*/v1/games' => $this->responses()['*/v1/games'],
+            '*' => Http::response(['success' => false, 'message' => 'Invalid API key'], 401),
+        ]);
 
         try {
             $this->sync();
@@ -263,34 +257,34 @@ class CatalogSyncTest extends TestCase
         $this->linkedProduct(self::K60, '0.80', MarkupType::FixedMarkup, '0.20');
         $this->fakeCatalog();
 
-        $this->artisan('rechargegames:sync')->assertExitCode(0);
+        $this->artisan('g2bulk:sync')->assertExitCode(0);
 
         $this->assertSame('0.9000', Product::where('provider_offer_id', self::K60)->firstOrFail()->provider_cost);
     }
 
-    public function test_the_sync_command_needs_a_key(): void
+    public function test_the_status_command_needs_a_key(): void
     {
-        config(['rechargegames.api_key' => '']);
+        config(['g2bulk.api_key' => '']);
 
-        $this->artisan('rechargegames:sync')->assertExitCode(1);
+        $this->artisan('g2bulk:status')->assertExitCode(1);
     }
 
     public function test_the_status_command_shows_the_balance(): void
     {
-        Http::fake([
-            '*/v1/ping' => Http::response(['ok' => true, 'buyer' => 'partner1']),
-            '*/v1/balance' => Http::response(['balance_usdt' => '100.0000', 'balance_micro' => 100000000, 'ledger' => []]),
-        ]);
+        Http::fake(['*/v1/getMe' => Http::response(['success' => true, 'user_id' => 42, 'username' => 'keoshop', 'balance' => '100.0000'])]);
 
-        $this->artisan('rechargegames:status')
-            ->expectsOutputToContain('Provider balance: 100.0000 USD')
+        $this->artisan('g2bulk:status')
+            ->expectsOutputToContain('Account: keoshop')
+            ->expectsOutputToContain('Balance: 100')
             ->assertExitCode(0);
+
+        Http::assertSent(fn (Request $r) => $r->hasHeader('X-API-Key', 'test-key-123'));
     }
 
     public function test_the_status_command_reports_a_rejected_key(): void
     {
-        Http::fake(['*' => Http::response(['error' => ['code' => 'invalid_api_key', 'message' => 'Invalid API key']], 401)]);
+        Http::fake(['*' => Http::response(['success' => false, 'message' => 'Invalid API key'], 401)]);
 
-        $this->artisan('rechargegames:status')->assertExitCode(1);
+        $this->artisan('g2bulk:status')->assertExitCode(1);
     }
 }

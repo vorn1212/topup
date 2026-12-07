@@ -30,7 +30,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <env name="RECHARGEGAMES_API_KEY" value=""/>
-        <env name="RECHARGEGAMES_FAKE" value="false"/>
+        <env name="G2BULK_API_KEY" value=""/>
+        <env name="TOPUP_PROVIDER" value="g2bulk"/>
+        <env name="TOPUP_FAKE_PROVIDER" value="false"/>
     </php>
 </phpunit>

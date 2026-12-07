@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Provider (RechargeGames)</h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Provider ({{ $providerName }})</h2>
     </x-slot>
 
     <x-admin-nav />
@@ -32,7 +32,7 @@
                         </div>
                     </div>
                     @if ($lowBalance)
-                        <p class="mt-3 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">Balance is low. Top it up in the RechargeGames panel, or customer orders will fail.</p>
+                        <p class="mt-3 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">Balance is low. Add funds to your {{ $providerName }} wallet before accepting customer orders.</p>
                     @endif
                     @unless ($status['subscription_active'])
                         <p class="mt-3 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">The subscription is inactive. The provider may refuse catalog and order requests.</p>
@@ -58,6 +58,7 @@
                             <p class="text-sm text-gray-600">Not run yet. Run it once to load the provider's categories.</p>
                         @endif
                         <p class="text-xs text-gray-500">It also runs automatically every 30 minutes.</p>
+                        <p class="text-xs text-gray-500">Package offers and player fields are fetched for categories linked to a game. Use “Create game” in a category row to add a G2Bulk game and load its offers.</p>
                     </div>
                     <form method="POST" action="{{ route('admin.provider.sync') }}">
                         @csrf

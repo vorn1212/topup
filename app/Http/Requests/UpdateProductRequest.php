@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\CatalogStatus;
+use App\Services\TopUp\TopUpProviderRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,9 +23,9 @@ class UpdateProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:2000'],
             'provider_offer_id' => [
-                'nullable', 'string', 'max:64',
+                'nullable', 'string', 'max:255',
                 Rule::unique('products', 'provider_offer_id')
-                    ->where('provider', 'rechargegames')
+                    ->where('provider', app(TopUpProviderRegistry::class)->defaultKey())
                     ->where('game_id', $this->route('product')?->game_id)
                     ->ignore($this->route('product')?->id),
             ],

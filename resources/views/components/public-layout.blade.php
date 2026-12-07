@@ -26,6 +26,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/png" href="{{ $siteSettings->faviconUrl() ?: asset('art/keo-icon-v2.png') }}">
 
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
@@ -127,18 +128,7 @@
         {{ $slot }}
     </main>
 
-    <footer class="site-footer border-t bg-white py-6 text-center text-xs text-gray-500">
-        @if ($siteSettings->hasContact())
-            <div class="mb-4">
-                <div class="mb-2 text-sm font-semibold text-gray-700">{{ __('Contact Us') }}</div>
-                @include('site._contact-buttons')
-            </div>
-        @else
-            <a href="{{ route('contact') }}" class="mb-3 inline-block text-sm text-indigo-600 hover:underline">{{ __('Contact Us') }}</a>
-        @endif
-        <div class="mb-2"><a href="{{ route('faq') }}" class="underline">{{ __('FAQ') }}</a> &middot; <a href="{{ route('privacy') }}" class="underline">{{ __('Privacy Policy') }}</a></div>
-        <div>&copy; {{ date('Y') }} {{ $siteName }}. {{ __('All rights reserved.') }}</div>
-    </footer>
+    @include('layouts._site-footer')
 
     @include('layouts._bottom-nav')
 </body>

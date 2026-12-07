@@ -41,10 +41,9 @@ class OrderProcessorTest extends TestCase
         parent::setUp();
 
         config([
-            'rechargegames.api_key' => 'test-key-123',
-            'rechargegames.fake' => false,
-            'rechargegames.base_url' => 'https://api.rechargegame.games',
-            'rechargegames.retry_sleep_ms' => 0,
+            'g2bulk.api_key' => 'test-key-123',
+            'topup.fake_provider' => false,
+            'g2bulk.base_url' => 'https://api.g2bulk.com',
         ]);
         Queue::fake();
 
@@ -54,9 +53,9 @@ class OrderProcessorTest extends TestCase
         $this->user = User::factory()->create();
         $this->wallets->credit($this->wallets->createWallet($this->user), '20.00', 'test:fund:1', WalletTxType::Bonus);
 
-        $game = $this->makeGame(['slug' => 'pubg-mobile', 'provider_category_id' => 'pubg-mobile/global']);
+        $game = $this->makeGame(['slug' => 'pubg-mobile', 'provider_category_id' => 'pubgm']);
         $this->makeField($game);
-        $this->product = $this->makeProduct($game, '0.80', MarkupType::FixedMarkup, '0.20', ['provider_offer_id' => 'topup/pubg-mobile/global/60 UC']);
+        $this->product = $this->makeProduct($game, '0.80', MarkupType::FixedMarkup, '0.20', ['provider_offer_id' => '60 UC']);
     }
 
     private function newOrder(): ProviderOrder
@@ -71,16 +70,28 @@ class OrderProcessorTest extends TestCase
         return $this->wallets->getBalance($this->user);
     }
 
-    private function fakeCreate(string $status = 'processing', string $id = 'ord-9002'): void
+    private const CREATE_URL = '*/v1/games/pubgm/order';
+
+    private const STATUS_URL = '*/v1/games/order/status';
+
+    /** @return array<string,mixed> G2Bulk's answer for one order. */
+    private static function g2bulkOrder(string $id, string $status): array
     {
-        Http::swap(new HttpFactory);
-        Http::fake(['*/v1/orders' => Http::response(['order_id' => $id, 'status' => $status], 201)]);
+        return ['success' => true, 'order' => ['order_id' => (int) $id, 'status' => $status]];
     }
 
-    private function fakeRemote(string $status, string $id = 'ord-9002'): void
+    private function fakeCreate(string $status = 'processing', string $id = '9002'): void
     {
         Http::swap(new HttpFactory);
-        Http::fake(['*/v1/orders/'.$id => Http::response(['order_id' => $id, 'status' => $status])]);
+        Http::preventStrayRequests();
+        Http::fake([self::CREATE_URL => Http::response(self::g2bulkOrder($id, $status))]);
+    }
+
+    private function fakeRemote(string $status, string $id = '9002'): void
+    {
+        Http::swap(new HttpFactory);
+        Http::preventStrayRequests();
+        Http::fake([self::STATUS_URL => Http::response(self::g2bulkOrder($id, $status))]);
     }
 
     /** An order the provider accepted and is still working on. */
@@ -106,16 +117,16 @@ class OrderProcessorTest extends TestCase
         $order = Order::find($po->order_id);
 
         $this->assertSame('processing', $po->status->value);
-        $this->assertSame('ord-9002', $po->provider_order_id);
+        $this->assertSame('9002', $po->provider_order_id);
         $this->assertSame(1, $po->attempts);
         $this->assertTrue($po->next_check_at->isFuture());
         $this->assertSame('processing', $order->status->value);
         $this->assertSame('19.0000', $this->balance());
 
-        Http::assertSent(fn (Request $r) => $r['buyer_ref'] === $po->idempotency_key
-            && $r['product_key'] === 'topup/pubg-mobile/global/60 UC'
-            && $r['region'] === 'global'
-            && $r['player_id'] === '123456789');
+        Http::assertSent(fn (Request $r) => $r->hasHeader('X-Idempotency-Key', $po->idempotency_key)
+            && $r['catalogue_name'] === '60 UC'
+            && $r['player_id'] === '123456789'
+            && ! isset($r['server_id']));
     }
 
     public function test_a_provider_that_completes_immediately_completes_the_order(): void
@@ -145,7 +156,8 @@ class OrderProcessorTest extends TestCase
     public function test_a_clear_refusal_on_the_first_attempt_refunds_the_customer(): void
     {
         Http::swap(new HttpFactory);
-        Http::fake(['*/v1/orders' => Http::response(['ok' => false, 'error' => 'Invalid player id'], 400)]);
+        Http::preventStrayRequests();
+        Http::fake([self::CREATE_URL => Http::response(['success' => false, 'message' => 'Invalid player id'], 400)]);
         $po = $this->newOrder();
         $this->assertSame('19.0000', $this->balance());
 
@@ -164,6 +176,7 @@ class OrderProcessorTest extends TestCase
     public function test_a_timeout_is_not_a_failure_and_nobody_is_refunded(): void
     {
         Http::swap(new HttpFactory);
+        Http::preventStrayRequests();
         Http::fake(function () {
             throw new ConnectionException('cURL error 28: timed out');
         });
@@ -185,7 +198,8 @@ class OrderProcessorTest extends TestCase
     public function test_server_errors_are_not_failures_either(): void
     {
         Http::swap(new HttpFactory);
-        Http::fake(['*/v1/orders' => Http::response(['ok' => false, 'error' => 'boom'], 500)]);
+        Http::preventStrayRequests();
+        Http::fake([self::CREATE_URL => Http::response(['success' => false, 'message' => 'boom'], 500)]);
         $po = $this->newOrder();
 
         $this->processor->submit($po->id);
@@ -200,15 +214,17 @@ class OrderProcessorTest extends TestCase
         $keys = [];
 
         Http::swap(new HttpFactory);
+
+        Http::preventStrayRequests();
         Http::fake(function (Request $request) use (&$calls, &$keys) {
             $calls++;
-            $keys[] = $request['buyer_ref'] ?? null;
+            $keys[] = $request->header('X-Idempotency-Key')[0] ?? null;
 
             if ($calls === 1) {
                 throw new ConnectionException('timed out');
             }
 
-            return Http::response(['order_id' => 'ord-9002', 'status' => 'pending'], 201);
+            return Http::response(self::g2bulkOrder('9002', 'pending'));
         });
 
         $po = $this->newOrder();
@@ -231,6 +247,8 @@ class OrderProcessorTest extends TestCase
         $calls = 0;
 
         Http::swap(new HttpFactory);
+
+        Http::preventStrayRequests();
         Http::fake(function () use (&$calls) {
             $calls++;
 
@@ -238,7 +256,7 @@ class OrderProcessorTest extends TestCase
                 throw new ConnectionException('timed out');
             }
 
-            return Http::response(['ok' => false, 'error' => 'Duplicate order'], 400);
+            return Http::response(['success' => false, 'message' => 'Duplicate order'], 400);
         });
 
         $po = $this->newOrder();
@@ -258,6 +276,7 @@ class OrderProcessorTest extends TestCase
     public function test_after_too_many_unclear_attempts_the_order_goes_to_review(): void
     {
         Http::swap(new HttpFactory);
+        Http::preventStrayRequests();
         Http::fake(function () {
             throw new ConnectionException('timed out');
         });
@@ -308,7 +327,7 @@ class OrderProcessorTest extends TestCase
             $po = $this->processingOrder();
             $before = $this->balance();
 
-            $this->fakeRemote($remoteStatus, 'ord-9002');
+            $this->fakeRemote($remoteStatus, '9002');
             $this->processor->check($po->id);
 
             $order = Order::find($po->order_id);
@@ -316,7 +335,7 @@ class OrderProcessorTest extends TestCase
             $this->assertSame('1.0000', bcsub($this->balance(), $before, 4), $remoteStatus);
 
             // The provider order id is unique per provider order: free it for the next loop run.
-            DB::table('provider_orders')->where('id', $po->id)->update(['provider_order_id' => 'ord-1'.$po->id]);
+            DB::table('provider_orders')->where('id', $po->id)->update(['provider_order_id' => '1'.$po->id]);
         }
     }
 
@@ -349,7 +368,9 @@ class OrderProcessorTest extends TestCase
         $po = $this->processingOrder();
 
         Http::swap(new HttpFactory);
-        Http::fake(['*/orders/*' => Http::response(['ok' => false, 'error' => 'boom'], 500)]);
+
+        Http::preventStrayRequests();
+        Http::fake([self::STATUS_URL => Http::response(['success' => false, 'message' => 'boom'], 500)]);
         $this->processor->check($po->id);
 
         $po = $po->fresh();

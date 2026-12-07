@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Exceptions\ProviderException;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
-use App\Services\TopUp\RechargeGamesService;
+use App\Services\TopUp\TopUpProviderRegistry;
 use App\Services\TopUp\PlayerFields;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -16,17 +16,18 @@ use Illuminate\Support\Str;
 
 class PlayerValidationController extends Controller
 {
-    public function __invoke(Request $request, string $slug, RechargeGamesService $api): JsonResponse
+    public function __invoke(Request $request, string $slug, TopUpProviderRegistry $providers): JsonResponse
     {
         // Visitors may check an ID; a signed-in account that is suspended or banned may not.
         abort_if($request->user() && ! $request->user()->isActive(), 403);
 
         $game = Game::query()->active()->where('slug', $slug)->with('fields')->firstOrFail();
+        $api = $providers->catalog($game->provider);
 
         // Staff get the technical reason. Customers never do.
         $staff = (bool) $request->user()?->can('provider.manage');
 
-        if (blank($game->validation_category_id) || ! $api->isConfigured()) {
+        if (blank($game->provider_category_id)) {
             return ApiResponse::success(['supported' => false], 'Player check is not available for this game.');
         }
 
@@ -39,25 +40,9 @@ class PlayerValidationController extends Controller
 
         $fields = PlayerFields::clean($game, $validator->validated());
 
-        // Send only the fields the provider's validation category expects.
-        try {
-            $list = Cache::remember('rechargegames:validatable', 3600, fn () => $api->getValidatableGames());
-        } catch (ProviderException) {
-            $list = null;
-        }
-
-        $entry = collect($list ?? [])->firstWhere('category_id', $game->validation_category_id);
-
-        if ($list !== null && $entry === null) {
-            Log::warning('Player check category not found at the provider', ['game' => $game->slug, 'category' => $game->validation_category_id]);
-
-            return ApiResponse::success(
-                ['supported' => false] + ($staff ? ['detail' => "The player check category \"{$game->validation_category_id}\" is not in the provider's list. Pick it again in Admin > Games > edit."] : []),
-                'Player check is not available for this game.'
-            );
-        }
-
-        $expected = $entry ? array_column($entry['fields'], 'key') : [];
+        // Send only the fields this game sends to the supplier.
+        $categoryId = $game->validation_category_id ?: $game->provider_category_id;
+        $expected = array_values(array_filter($game->fields->pluck('provider_field_name')->all()));
 
         if ($expected !== []) {
             $forward = array_intersect_key($fields, array_flip($expected));
@@ -78,12 +63,12 @@ class PlayerValidationController extends Controller
             $fields = $forward;
         }
 
-        $cacheKey = 'rechargegames:validate:'.hash('sha256', $game->validation_category_id.'|'.json_encode($fields));
+        $cacheKey = $game->provider.':validate:'.hash('sha256', $categoryId.'|'.json_encode($fields));
         $result = Cache::get($cacheKey);
 
         if ($result === null) {
             try {
-                $result = $api->validatePlayer($game->validation_category_id, $fields);
+                $result = $api->validatePlayer($categoryId, $fields);
             } catch (ProviderException $e) {
                 Log::warning('Player check failed', [
                     'game' => $game->slug,

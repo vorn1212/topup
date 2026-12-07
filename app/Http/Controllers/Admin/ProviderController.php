@@ -9,7 +9,7 @@ use App\Models\ProviderCategory;
 use App\Models\ProviderOffer;
 use App\Services\AuditService;
 use App\Services\TopUp\CatalogSyncService;
-use App\Services\TopUp\RechargeGamesService;
+use App\Services\TopUp\TopUpProviderRegistry;
 use App\Services\TopUp\ProviderImportService;
 use App\Support\Money;
 use DomainException;
@@ -21,10 +21,12 @@ use RuntimeException;
 
 class ProviderController extends Controller
 {
-    public function index(Request $request, RechargeGamesService $api): View
+    public function index(Request $request, TopUpProviderRegistry $providers): View
     {
+        $providerName = $providers->defaultKey();
+        $api = $providers->catalog($providerName);
         if ($request->boolean('refresh')) {
-            Cache::forget('rechargegames:status');
+            Cache::forget($providerName.':status');
         }
 
         $status = null;
@@ -32,10 +34,11 @@ class ProviderController extends Controller
         $lowBalance = false;
 
         if (! $api->isConfigured()) {
-            $error = 'RECHARGEGAMES_API_KEY is not set in .env (then run: php artisan config:clear).';
+            $keyName = strtoupper($providerName).'_API_KEY';
+            $error = "{$keyName} is not set in .env (then run: php artisan config:clear).";
         } else {
             try {
-                $status = Cache::remember('rechargegames:status', 60, function () use ($api) {
+                $status = Cache::remember($providerName.':status', 60, function () use ($api) {
                     $profile = $api->getProfile();
                     $balance = $api->getBalance();
 
@@ -49,7 +52,8 @@ class ProviderController extends Controller
                     ];
                 });
 
-                $lowBalance = Money::cmp($status['balance'], (string) config('rechargegames.low_balance', '20.00')) < 0;
+                $lowLimit = config($providerName.'.low_balance', '20.00');
+                $lowBalance = Money::cmp($status['balance'], (string) $lowLimit) < 0;
             } catch (ProviderException $e) {
                 $error = $e->getMessage().($e->httpStatus ? " (HTTP {$e->httpStatus})" : '');
             }
@@ -59,7 +63,7 @@ class ProviderController extends Controller
         $like = '%'.addcslashes($search, '%_\\').'%';
 
         $categories = ProviderCategory::query()
-            ->where('provider', 'rechargegames')
+            ->where('provider', $providerName)
             ->when($search !== '', fn ($q) => $q->where(
                 fn ($w) => $w->where('name', 'like', $like)->orWhere('provider_category_id', 'like', $like)
             ))
@@ -70,7 +74,7 @@ class ProviderController extends Controller
         $ids = $categories->pluck('provider_category_id')->all();
 
         $offerCounts = ProviderOffer::query()
-            ->where('provider', 'rechargegames')
+            ->where('provider', $providerName)
             ->where('is_available', true)
             ->whereIn('provider_category_id', $ids)
             ->selectRaw('provider_category_id, COUNT(*) as total')
@@ -78,6 +82,7 @@ class ProviderController extends Controller
             ->pluck('total', 'provider_category_id');
 
         $linked = Game::query()
+            ->where('provider', $providerName)
             ->whereIn('provider_category_id', $ids)
             ->get(['id', 'name', 'provider_category_id'])
             ->keyBy('provider_category_id');
@@ -86,28 +91,30 @@ class ProviderController extends Controller
             'status' => $status,
             'error' => $error,
             'lowBalance' => $lowBalance,
-            'lastSync' => Cache::get('rechargegames:last_sync'),
+            'lastSync' => Cache::get($providerName.':last_sync'),
+            'providerName' => ucfirst($providerName),
             'categories' => $categories,
             'offerCounts' => $offerCounts,
             'linked' => $linked,
-            'linkableGames' => Game::query()->whereNull('provider_category_id')->orderBy('name')->get(['id', 'name']),
+            'linkableGames' => Game::query()->where('provider', $providerName)->whereNull('provider_category_id')->orderBy('name')->get(['id', 'name']),
             'search' => $search,
         ]);
     }
 
-    public function sync(CatalogSyncService $sync): RedirectResponse
+    public function sync(CatalogSyncService $sync, TopUpProviderRegistry $providers): RedirectResponse
     {
         @set_time_limit(180);
+        $providerName = $providers->defaultKey();
 
         try {
-            $summary = $sync->sync();
+            $summary = $sync->sync($providerName);
         } catch (ProviderException $e) {
             return back()->with('error', 'Sync failed: '.$e->getMessage());
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        Cache::forget('rechargegames:status');
+        Cache::forget($providerName.':status');
 
         $message = sprintf(
             'Synced %d categories, %d offers, %d product cost change(s).',
@@ -129,7 +136,7 @@ class ProviderController extends Controller
         ProviderImportService $import,
         AuditService $audit,
     ): RedirectResponse {
-        if (Game::query()->where('provider_category_id', $category->provider_category_id)->exists()) {
+        if (Game::query()->where('provider', $category->provider)->where('provider_category_id', $category->provider_category_id)->exists()) {
             return back()->with('error', 'A game is already linked to this category.');
         }
 
@@ -137,6 +144,7 @@ class ProviderController extends Controller
             'name' => $category->name,
             'status' => 'inactive',
             'sort_order' => 0,
+            'provider' => $category->provider,
             'provider_category_id' => $category->provider_category_id,
         ]);
         $game->slug = Game::uniqueSlug($category->name);
@@ -152,7 +160,7 @@ class ProviderController extends Controller
         $notes = [];
 
         try {
-            $sync->syncCategoryNow($category->provider_category_id);
+            $sync->syncCategoryNow($category->provider_category_id, $category->provider);
             $result = $import->importFields($game);
             $notes[] = "{$result['created']} player field(s) imported";
         } catch (ProviderException|RuntimeException|DomainException $e) {
@@ -178,8 +186,12 @@ class ProviderController extends Controller
             return back()->with('error', 'That game is already linked to a provider category.');
         }
 
-        if (Game::query()->where('provider_category_id', $category->provider_category_id)->exists()) {
+        if (Game::query()->where('provider', $category->provider)->where('provider_category_id', $category->provider_category_id)->exists()) {
             return back()->with('error', 'Another game already uses this category.');
+        }
+
+        if ($game->provider !== $category->provider) {
+            return back()->with('error', 'Select a game already assigned to this provider.');
         }
 
         $game->provider_category_id = $category->provider_category_id;
@@ -190,7 +202,7 @@ class ProviderController extends Controller
         $note = 'Offers refreshed.';
 
         try {
-            $sync->syncCategoryNow($category->provider_category_id);
+            $sync->syncCategoryNow($category->provider_category_id, $category->provider);
         } catch (ProviderException|RuntimeException $e) {
             $note = 'Offers could not be refreshed yet ('.$e->getMessage().').';
         }

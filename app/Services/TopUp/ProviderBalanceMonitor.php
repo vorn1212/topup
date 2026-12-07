@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Keeps a recent copy of the RechargeGames wallet balance.
+ * Keeps a recent copy of the active supplier wallet balance.
  *
  *  - refresh() asks the provider (scheduler: every 10 minutes) and warns staff when it is low;
  *  - blocks() tells OrderService that an order would certainly fail for lack of provider funds,
@@ -20,32 +20,43 @@ use Illuminate\Support\Facades\Log;
  */
 class ProviderBalanceMonitor
 {
-    public const CACHE_KEY = 'rechargegames:balance';
+    private const ALERT_KEY = 'provider:low-balance-alerted';
 
-    private const ALERT_KEY = 'rechargegames:low-balance-alerted';
-
-    public function __construct(private readonly RechargeGamesService $api)
+    public function __construct(private readonly TopUpProviderRegistry $providers)
     {
     }
 
-    public function enabled(): bool
+    private function providerName(?string $provider = null): string { return $provider ?? $this->providers->defaultKey(); }
+
+    private function api(?string $provider = null): \App\Contracts\CatalogTopUpProvider { return $this->providers->catalog($this->providerName($provider)); }
+
+    private function cacheKey(?string $provider = null): string { return $this->providerName($provider).':balance'; }
+
+    private function lowLimit(?string $provider = null): string
     {
-        return ! config('rechargegames.fake') && $this->api->isConfigured();
+        return Money::normalize((string) config($this->providerName($provider).'.low_balance', '20.00'));
+    }
+
+    public function enabled(?string $provider = null): bool
+    {
+        $provider = $this->providerName($provider);
+        return ! TopUpProviderRegistry::fakeEnabled() && $this->api($provider)->isConfigured();
     }
 
     /**
      * @return array{balance:string,currency:string,checked_at:int}|null  the new snapshot, or null when the provider could not be asked
      */
-    public function refresh(): ?array
+    public function refresh(?string $provider = null): ?array
     {
-        if (! $this->enabled()) {
+        $provider = $this->providerName($provider);
+        if (! $this->enabled($provider)) {
             return null;
         }
 
         try {
-            $balance = $this->api->getBalance();
+            $balance = $this->api($provider)->getBalance();
         } catch (ProviderException $e) {
-            Log::warning('Could not read the RechargeGames balance.', ['status' => $e->httpStatus]);
+            Log::warning('Could not read the active provider balance.', ['provider' => $provider, 'status' => $e->httpStatus]);
 
             return null;
         }
@@ -56,14 +67,14 @@ class ProviderBalanceMonitor
             'checked_at' => now()->getTimestamp(),
         ];
 
-        Cache::put(self::CACHE_KEY, $snapshot, now()->addHours(6));
+        Cache::put($this->cacheKey($provider), $snapshot, now()->addHours(6));
 
-        $limit = Money::normalize((string) config('rechargegames.low_balance', '20.00'));
+        $limit = $this->lowLimit($provider);
 
         if (Money::cmp($snapshot['balance'], $limit) < 0) {
             // One warning per 6 hours, not one per check.
             if (Cache::add(self::ALERT_KEY, 1, now()->addHours(6))) {
-                StaffNotifier::send(new ProviderBalanceLowNotification($snapshot['balance'], $limit, $snapshot['currency']));
+                StaffNotifier::send(new ProviderBalanceLowNotification($snapshot['balance'], $limit, $snapshot['currency'], $provider));
             }
         } else {
             Cache::forget(self::ALERT_KEY);
@@ -75,37 +86,38 @@ class ProviderBalanceMonitor
     /**
      * @return array{balance:string,currency:string,checked_at:int}|null
      */
-    public function snapshot(): ?array
+    public function snapshot(?string $provider = null): ?array
     {
-        $snapshot = Cache::get(self::CACHE_KEY);
+        $snapshot = Cache::get($this->cacheKey($provider));
 
         return is_array($snapshot) && isset($snapshot['balance'], $snapshot['checked_at']) ? $snapshot : null;
     }
 
-    public function isLow(?array $snapshot = null): bool
+    public function isLow(?array $snapshot = null, ?string $provider = null): bool
     {
         $snapshot ??= $this->snapshot();
 
         return $snapshot !== null
-            && Money::cmp($snapshot['balance'], Money::normalize((string) config('rechargegames.low_balance', '20.00'))) < 0;
+            && Money::cmp($snapshot['balance'], $this->lowLimit($provider)) < 0;
     }
 
     /**
      * Would an order costing $providerCost fail because the provider wallet is too low?
      */
-    public function blocks(string $providerCost): bool
+    public function blocks(string $providerCost, ?string $provider = null): bool
     {
-        if (! $this->enabled()) {
+        $provider = $this->providerName($provider);
+        if (! $this->enabled($provider)) {
             return false;
         }
 
-        $snapshot = $this->snapshot();
+        $snapshot = $this->snapshot($provider);
 
         if ($snapshot === null) {
             return false;
         }
 
-        $maxAge = max(1, (int) config('rechargegames.balance_max_age_minutes', 30)) * 60;
+        $maxAge = max(1, (int) config($provider.'.balance_max_age_minutes', 30)) * 60;
 
         if (now()->getTimestamp() - (int) $snapshot['checked_at'] > $maxAge) {
             return false;

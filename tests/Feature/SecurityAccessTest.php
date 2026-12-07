@@ -22,7 +22,7 @@ class SecurityAccessTest extends TestCase
     use MakesCatalog, MakesOrders, RefreshDatabase;
 
     /** Mutating routes that a signed-out visitor is meant to reach. */
-    private const PUBLIC_POSTS = ['login', 'register', 'forgot-password', 'reset-password', 'webhooks/rechargegames', 'checkout', 'pay/{depositNumber}/{token}/simulate', 'games/{slug}/validate-player', 'locale'];
+    private const PUBLIC_POSTS = ['login', 'register', 'forgot-password', 'reset-password', 'checkout', 'pay/{depositNumber}/{token}/simulate', 'games/{slug}/validate-player', 'locale'];
 
     protected function setUp(): void
     {
@@ -117,7 +117,7 @@ class SecurityAccessTest extends TestCase
         $this->assertGreaterThan(5, $checked);
     }
 
-    public function test_csrf_protection_is_only_switched_off_for_the_webhook(): void
+    public function test_csrf_protection_is_never_switched_off(): void
     {
         $off = [];
 
@@ -127,7 +127,7 @@ class SecurityAccessTest extends TestCase
             }
         }
 
-        $this->assertSame(['webhooks/rechargegames'], $off);
+        $this->assertSame([], $off);
     }
 
     public function test_money_and_provider_actions_are_rate_limited(): void
@@ -136,7 +136,7 @@ class SecurityAccessTest extends TestCase
             'orders.store', 'orders.status',
             'wallet.deposit.store', 'wallet.deposit.status', 'wallet.deposit.qr',
             'games.validate-player', 'notifications.read-all',
-            'webhooks.rechargegames', 'locale.update',
+            'locale.update',
             'admin.reports.export',
             'admin.users.status', 'admin.users.freeze', 'admin.users.role', 'admin.users.adjust',
             'admin.orders.notes.store',
@@ -176,10 +176,8 @@ class SecurityAccessTest extends TestCase
         $this->post('/admin/users/1/adjust')->assertRedirect('/login');
     }
 
-    public function test_the_webhook_is_closed_when_no_secret_is_configured(): void
+    public function test_the_old_rechargegames_webhook_address_is_gone(): void
     {
-        config(['rechargegames.webhook_secret' => null]);
-
         $this->postJson('/webhooks/rechargegames', ['order_id' => 'x'])->assertNotFound();
     }
 

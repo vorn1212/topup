@@ -17,5 +17,5 @@ interface TopUpProvider
     /**
      * @return array{id:string,status:string,raw:array<string,mixed>}
      */
-    public function getOrder(string $orderId): array;
+    public function getOrder(string $orderId, ?string $categoryId = null): array;
 }

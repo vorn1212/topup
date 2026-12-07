@@ -29,10 +29,9 @@ trait MakesOrders
     protected function setUpShop(string $funds = '20.00'): void
     {
         config([
-            'rechargegames.api_key' => 'test-key-123',
-            'rechargegames.fake' => false,
-            'rechargegames.base_url' => 'https://api.rechargegame.games',
-            'rechargegames.retry_sleep_ms' => 0,
+            'g2bulk.api_key' => 'test-key-123',
+            'topup.fake_provider' => false,
+            'g2bulk.base_url' => 'https://api.g2bulk.com',
         ]);
         Queue::fake();
 

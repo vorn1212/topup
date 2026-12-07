@@ -135,6 +135,20 @@
     body.gaming-bg .site-nav .nav-ink-link { color: #e9ddff !important; }
     body.gaming-bg .site-nav .nav-ink-link:hover, body.gaming-bg .site-nav .nav-ink-link.is-active { color: var(--kt-gold-2) !important; }
     body.gaming-bg .site-nav .site-brand-text { background: linear-gradient(180deg, #fff3b0, #f5b301); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+    /* Signed-in account navigation, matching the slim KEO purple header. */
+    body.gaming-bg .kt-account-nav > div { max-width: 1320px; }
+    body.gaming-bg .kt-account-brand { display: inline-flex; align-items: center; padding-inline: .35rem; }
+    body.gaming-bg .kt-account-links { align-items: stretch; gap: clamp(.4rem, 1.2vw, 1.65rem); }
+    body.gaming-bg .kt-account-link { position: relative; display: inline-flex; align-items: center; padding: 0 .2rem; border: 0 !important; color: #d9cbe8 !important; font-size: .875rem; font-weight: 650; white-space: nowrap; text-decoration: none; transition: color .18s ease; }
+    body.gaming-bg .kt-account-link:hover { color: #fff !important; }
+    body.gaming-bg .kt-account-link.is-active { color: #fff !important; }
+    body.gaming-bg .kt-account-link.is-active::after { position: absolute; right: -.35rem; bottom: 0; left: -.35rem; height: 2px; content: ''; background: linear-gradient(90deg, #ffcf25, #ffea73); box-shadow: 0 0 10px rgba(255, 207, 37, .45); }
+    body.gaming-bg .kt-account-nav form[aria-label="Language"] { gap: .45rem; }
+    body.gaming-bg .kt-account-nav form[aria-label="Language"] button { padding: .16rem .25rem; border: 1px solid rgba(168, 85, 247, .38); border-radius: .28rem; background: rgba(39, 9, 66, .7); opacity: 1; }
+    body.gaming-bg .kt-account-nav form[aria-label="Language"] button[aria-current="true"] { border-color: #ffcf25; box-shadow: 0 0 0 1px rgba(255, 207, 37, .38); }
+    body.gaming-bg .kt-account-user { min-height: 34px; padding: .45rem .7rem !important; border: 1px solid rgba(168, 85, 247, .4) !important; border-radius: .45rem !important; background: rgba(31, 8, 53, .65) !important; color: #e4d7ef !important; font-weight: 650 !important; }
+    body.gaming-bg .kt-account-user:hover { border-color: rgba(216, 180, 254, .75) !important; background: rgba(104, 35, 153, .25) !important; }
+    body.gaming-bg .kt-account-nav > div > div:last-child > button { color: #e9ddff !important; }
     body.gaming-bg .site-header { background: rgba(25, 5, 46, .6) !important; border: 0 !important; border-bottom: 1px solid var(--kt-line) !important; box-shadow: none !important; border-radius: 0 !important; }
     body.gaming-bg .site-footer { background: rgba(16, 0, 32, .9) !important; border: 0 !important; border-top: 1px solid var(--kt-box-line) !important; box-shadow: 0 -6px 24px rgba(128, 0, 255, .2) !important; border-radius: 0 !important; color: var(--kt-muted) !important; }
 

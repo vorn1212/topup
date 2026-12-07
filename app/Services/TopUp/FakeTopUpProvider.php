@@ -8,7 +8,7 @@ use App\Exceptions\ProviderTimeoutException;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Local/testing stand-in for RechargeGames. Spends no money. The FIRST player field decides the outcome:
+ * Local/testing stand-in for the supplier (TOPUP_FAKE_PROVIDER=true). Spends no money. The FIRST player field decides the outcome:
  *   ends with 000 -> the provider refuses the order (customer is refunded)
  *   ends with 111 -> the order is created but the first answer is lost (timeout); a retry with the
  *                    same idempotency key returns the original order (the hardest real-world case)
@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Cache;
  */
 class FakeTopUpProvider implements TopUpProvider
 {
+    /** The order ids this fake hands out. */
+    public const ORDER_ID_PATTERN = '/^ord-\d{6}$/';
+
     private const DELAY_SECONDS = 15;
 
     public function isConfigured(): bool
@@ -49,9 +52,9 @@ class FakeTopUpProvider implements TopUpProvider
         return $this->shape($id);
     }
 
-    public function getOrder(string $orderId): array
+    public function getOrder(string $orderId, ?string $categoryId = null): array
     {
-        if (! preg_match(RechargeGamesService::ORDER_ID_PATTERN, $orderId)) {
+        if (! preg_match(self::ORDER_ID_PATTERN, $orderId)) {
             throw new \InvalidArgumentException('Invalid provider order id.');
         }
 

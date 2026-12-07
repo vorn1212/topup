@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\ProviderOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ProviderOrder;
-use App\Models\WebhookEvent;
-use App\Services\TopUp\RechargeGamesWebhook;
 use App\Services\TopUp\OrderRecoveryService;
 use App\Services\TopUp\ProviderBalanceMonitor;
 use DomainException;
@@ -17,12 +15,12 @@ use InvalidArgumentException;
 use LogicException;
 
 /**
- * "Needs attention": orders that stopped automatic handling, orders that seem stuck, the provider
- * balance and the latest webhook deliveries. Viewing needs orders.view, acting needs orders.manage.
+ * "Needs attention": orders that stopped automatic handling, orders that seem stuck and the provider
+ * balance. Viewing needs orders.view, acting needs orders.manage.
  */
 class AttentionController extends Controller
 {
-    public function index(ProviderBalanceMonitor $monitor, RechargeGamesWebhook $webhook): View
+    public function index(ProviderBalanceMonitor $monitor): View
     {
         $snapshot = $monitor->snapshot();
 
@@ -44,12 +42,9 @@ class AttentionController extends Controller
                 ->orderBy('updated_at')
                 ->limit(100)
                 ->get(),
-            'events' => WebhookEvent::query()->latest('id')->limit(15)->get(),
             'balance' => $snapshot,
             'balanceLow' => $monitor->isLow($snapshot),
             'balanceEnabled' => $monitor->enabled(),
-            'webhookEnabled' => $webhook->isEnabled(),
-            'webhookUrl' => route('webhooks.rechargegames'),
         ]);
     }
 

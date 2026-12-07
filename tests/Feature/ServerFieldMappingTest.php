@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Services\TopUp\RechargeGamesService;
+use App\Services\TopUp\G2BulkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ServerFieldMappingTest extends TestCase
@@ -17,21 +18,17 @@ class ServerFieldMappingTest extends TestCase
         parent::setUp();
 
         config([
-            'rechargegames.api_key' => 'gv_live_test_key',
-            'rechargegames.base_url' => 'https://api.rechargegame.games',
-            'rechargegames.retry_sleep_ms' => 0,
-            'rechargegames.fake' => false,
-            'rechargegames.test_orders' => false,
+            'g2bulk.api_key' => 'test-key-123',
+            'g2bulk.base_url' => 'https://api.g2bulk.com',
+            'topup.fake_provider' => false,
         ]);
     }
 
     private function order(array $fields): void
     {
-        Http::fake(['*/v1/orders' => Http::response(['order_id' => 'ORD-7K3M9Q', 'status' => 'pending'], 201)]);
+        Http::fake(['*/v1/games/mlbb/order' => Http::response(['success' => true, 'order' => ['order_id' => 7001, 'status' => 'pending']])]);
 
-        app(RechargeGamesService::class)->createOrder(
-            'mobile-legends/global', 'topup/mobile-legends/global/Weekly Pass', $fields, 'key-1'
-        );
+        app(G2BulkService::class)->createOrder('mlbb', 'Weekly Pass', $fields, (string) Str::uuid());
     }
 
     public function test_the_old_zone_id_field_is_sent_as_server_id(): void

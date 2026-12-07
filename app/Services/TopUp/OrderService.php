@@ -2,14 +2,13 @@
 
 namespace App\Services\TopUp;
 
-use App\Contracts\TopUpProvider;
 use App\Enums\CatalogStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ProviderOrderStatus;
 use App\Enums\WalletTxType;
 use App\Exceptions\OrderRejectedException;
 use App\Exceptions\PriceChangedException;
-use App\Jobs\ProcessRechargeGamesOrderJob;
+use App\Jobs\ProcessProviderOrderJob;
 use App\Models\Game;
 use App\Models\Order;
 use App\Models\Product;
@@ -27,9 +26,9 @@ use Throwable;
 class OrderService
 {
     public function __construct(
-        private readonly TopUpProvider $provider,
         private readonly WalletService $wallets,
         private readonly AuditService $audit,
+        private readonly TopUpProviderRegistry $providers,
     ) {
     }
 
@@ -58,10 +57,6 @@ class OrderService
             throw new OrderRejectedException('Your account cannot place orders. Please contact support.');
         }
 
-        if (! $this->provider->isConfigured()) {
-            throw new OrderRejectedException('Ordering is temporarily unavailable. Please try again later.');
-        }
-
         $requestToken = ($requestToken !== null && preg_match('/^[A-Za-z0-9\-]{16,64}$/', $requestToken)) ? $requestToken : null;
 
         // A repeated submit (double click, back button) returns the order it already created.
@@ -73,6 +68,16 @@ class OrderService
 
         if (! $game || blank($game->provider_category_id)) {
             throw new OrderRejectedException('This game is not available for ordering right now.');
+        }
+
+        try {
+            $provider = $this->providers->orders($game->provider);
+        } catch (\InvalidArgumentException) {
+            throw new OrderRejectedException('This game is not available for ordering right now.');
+        }
+
+        if (! $provider->isConfigured()) {
+            throw new OrderRejectedException('Ordering is temporarily unavailable. Please try again later.');
         }
 
         $validator = PlayerFields::validator($game, $fieldsInput);
@@ -142,7 +147,7 @@ class OrderService
                 $providerOrder = new ProviderOrder;
                 $providerOrder->forceFill([
                     'order_id' => $order->id,
-                    'provider' => 'rechargegames',
+                    'provider' => $game->provider,
                     // One random key per logical order, reused by EVERY retry of this order.
                     'idempotency_key' => (string) Str::uuid(),
                     'category_id' => $game->provider_category_id,
@@ -182,7 +187,7 @@ class OrderService
     {
         try {
             $id = ProviderOrder::query()->where('order_id', $order->id)->value('id');
-            ProcessRechargeGamesOrderJob::dispatch((int) $id);
+            ProcessProviderOrderJob::dispatch((int) $id);
         } catch (Throwable $e) {
             // The order is safely stored: orders:process-pending will pick it up within a minute.
             report($e);

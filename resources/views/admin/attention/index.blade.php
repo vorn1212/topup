@@ -32,22 +32,17 @@
                         </p>
                         <p class="text-xs text-gray-500">Checked {{ \Illuminate\Support\Carbon::createFromTimestamp($balance['checked_at'])->diffForHumans() }}</p>
                         @if ($balanceLow)
-                            <p class="mt-3 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">The balance is low. Top it up in the RechargeGames panel. Orders that cost more than the balance are refused before the customer is charged.</p>
+                            <p class="mt-3 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">The balance is low. Add funds to your G2Bulk wallet. Orders that cost more than the balance are refused before the customer is charged.</p>
                         @endif
                     @else
                         <p class="mt-2 text-sm text-gray-600">No reading yet. Press "Check now", or wait for the scheduler (every 10 minutes).</p>
                     @endif
                 </div>
 
-                {{-- Webhook --}}
+                {{-- Order tracking --}}
                 <div class="bg-white shadow-sm sm:rounded-lg p-5">
-                    <h3 class="font-semibold text-gray-900">Webhook</h3>
-                    @if ($webhookEnabled)
-                        <p class="mt-2 text-sm text-green-700">Enabled. Deliveries must be signed with the secret in your .env.</p>
-                        <p class="mt-2 break-all rounded bg-gray-50 p-2 font-mono text-xs text-gray-700">{{ $webhookUrl }}</p>
-                    @else
-                        <p class="mt-2 text-sm text-gray-600">Off (RECHARGEGAMES_WEBHOOK_SECRET is empty). Orders are still tracked by polling every minute, so nothing is lost.</p>
-                    @endif
+                    <h3 class="font-semibold text-gray-900">Order tracking</h3>
+                    <p class="mt-2 text-sm text-gray-600">Every order sent to G2Bulk is checked again every minute until it is completed or failed, so nothing is lost.</p>
                 </div>
             </div>
 
@@ -107,31 +102,6 @@
                             </tr>
                         @empty
                             <tr class="border-t"><td colspan="7" class="p-4 text-gray-500">No stuck orders.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- Webhook log --}}
-            <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
-                <div class="p-5 pb-2"><h3 class="font-semibold text-gray-900">Latest webhook deliveries</h3></div>
-                <table class="min-w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-gray-500">
-                            <th class="p-3">Received</th><th>Event</th><th>Provider order</th><th>Result</th><th>Note</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($events as $event)
-                            <tr class="border-t">
-                                <td class="p-3">{{ $event->created_at->diffForHumans() }}</td>
-                                <td>{{ $event->event_type ?? '-' }}</td>
-                                <td class="font-mono text-xs">{{ $event->provider_order_id ?? '-' }}</td>
-                                <td>{{ ucfirst($event->status) }}</td>
-                                <td class="text-xs text-gray-600">{{ $event->note }}</td>
-                            </tr>
-                        @empty
-                            <tr class="border-t"><td colspan="5" class="p-4 text-gray-500">No deliveries yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

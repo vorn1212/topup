@@ -83,7 +83,7 @@ class CheckoutController extends Controller
 
         // Below cost only as a super-admin-approved promotion whose cost has not risen since.
         if (! $product->hasSellablePrice()
-            || app(ProviderBalanceMonitor::class)->blocks($cost)) {
+            || app(ProviderBalanceMonitor::class)->blocks($cost, $game->provider)) {
             return back()->withInput()->with('error', 'This package is temporarily unavailable. Please try again later.');
         }
 

@@ -1,6 +1,13 @@
 @can('provider.manage')
     <div class="bg-white shadow-sm sm:rounded-lg p-6 space-y-4">
-        <h3 class="font-semibold text-gray-900">Provider (RechargeGames)</h3>
+        <h3 class="font-semibold text-gray-900">Provider ({{ ucfirst($game->provider) }})</h3>
+
+        @if ($game->provider !== config('topup.provider'))
+            <div class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                This game is assigned to {{ ucfirst($game->provider) }}. G2Bulk offers are separate and cannot be imported into this provider panel.
+                To use G2Bulk, open <a href="{{ route('admin.provider.index') }}" class="font-semibold underline">Provider ({{ ucfirst(config('topup.provider')) }})</a>, then create a game from its category list.
+            </div>
+        @endif
 
         @if (blank($game->provider_category_id))
             <p class="text-sm text-gray-600">

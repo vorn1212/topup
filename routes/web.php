@@ -12,18 +12,11 @@ use App\Http\Controllers\User\DepositController;
 use App\Http\Controllers\User\NotificationController;
 use App\Http\Controllers\User\OrderController;
 use App\Http\Controllers\User\WalletController;
-use App\Http\Controllers\Webhooks\RechargeGamesWebhookController;
 use App\Http\Middleware\SetLocale;
-use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
-use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Session\Middleware\StartSession;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\GoogleController;
 
-// Everything a customer sees runs through SetLocale (English / Khmer). The webhook below does not:
-// it has no session and no cookies.
+// Everything a customer sees runs through SetLocale (English / Khmer).
 Route::middleware(SetLocale::class)->group(function () {
     // ---- Public site (SEO pages) ----
     Route::get('/', HomeController::class)->name('home');
@@ -119,19 +112,6 @@ Route::middleware(SetLocale::class)->group(function () {
     require __DIR__.'/auth.php';
 });
 
-// ---- Provider webhooks ----
-// Called by the provider's servers: no session, no cookies, no CSRF token. The request is trusted only
-// after its HMAC signature is verified, and even then it only triggers a status check.
-Route::post('/webhooks/rechargegames', RechargeGamesWebhookController::class)
-    ->withoutMiddleware([
-        EncryptCookies::class,
-        AddQueuedCookiesToResponse::class,
-        StartSession::class,
-        ShareErrorsFromSession::class,
-        ValidateCsrfToken::class,
-    ])
-    ->middleware('throttle:120,1')
-    ->name('webhooks.rechargegames');
 
 
 // Signs a user out when a tab or the browser was closed (see public/kt-session.js).

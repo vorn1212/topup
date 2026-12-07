@@ -11,6 +11,7 @@ class ProviderBalanceLowNotification extends AppNotification
         private readonly string $balance,
         private readonly string $limit,
         private readonly string $currency = 'USD',
+        private readonly string $provider = 'provider',
     ) {
         parent::__construct();
     }
@@ -27,7 +28,7 @@ class ProviderBalanceLowNotification extends AppNotification
 
     protected function body(): string
     {
-        return 'The RechargeGames balance is '.Money::display($this->balance, $this->currency)
+        return 'The '.ucfirst($this->provider).' balance is '.Money::display($this->balance, $this->currency)
             .' (alert limit '.Money::display($this->limit, $this->currency).'). Top it up or customer orders will fail.';
     }
 

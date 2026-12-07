@@ -10,7 +10,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class CheckRechargeGamesOrderStatusJob implements ShouldQueue
+class CheckProviderOrderStatusJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 

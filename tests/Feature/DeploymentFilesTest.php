@@ -79,7 +79,7 @@ class DeploymentFilesTest extends TestCase
         $this->assertSame('false', $env['APP_DEBUG']);
         $this->assertSame('true', $env['SESSION_SECURE_COOKIE']);
         $this->assertSame('database', $env['QUEUE_CONNECTION']);
-        $this->assertSame('false', $env['RECHARGEGAMES_FAKE'], 'RECHARGEGAMES_FAKE must be false on the live site.');
+        $this->assertSame('false', $env['TOPUP_FAKE_PROVIDER'], 'TOPUP_FAKE_PROVIDER must be false on the live site.');
         $this->assertSame('false', $env['BAKONG_FAKE'], 'BAKONG_FAKE must be false on the live site.');
         $this->assertStringStartsWith('https://', $env['APP_URL']);
         $this->assertSame('', $env['BAKONG_ACCOUNT_ID'], 'The receiving account is set on the server, not in the example.');
@@ -95,7 +95,7 @@ class DeploymentFilesTest extends TestCase
     {
         $env = $this->envExample();
 
-        foreach (['BAKONG_ACCOUNT_ID', 'BAKONG_TOKEN', 'BAKONG_MERCHANT_NAME', 'BAKONG_MERCHANT_CITY', 'BAKONG_QR_MINUTES', 'BAKONG_FAKE', 'RECHARGEGAMES_API_KEY', 'RECHARGEGAMES_FAKE', 'DB_QUEUE_RETRY_AFTER'] as $name) {
+        foreach (['BAKONG_ACCOUNT_ID', 'BAKONG_TOKEN', 'BAKONG_MERCHANT_NAME', 'BAKONG_MERCHANT_CITY', 'BAKONG_QR_MINUTES', 'BAKONG_FAKE', 'G2BULK_API_KEY', 'TOPUP_PROVIDER', 'TOPUP_FAKE_PROVIDER', 'DB_QUEUE_RETRY_AFTER'] as $name) {
             $this->assertArrayHasKey($name, $env, $name.' is missing from the example.');
         }
 

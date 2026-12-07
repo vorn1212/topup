@@ -22,7 +22,7 @@ class GameProviderController extends Controller
         }
 
         try {
-            $summary = $sync->syncCategoryNow($game->provider_category_id);
+            $summary = $sync->syncCategoryNow($game->provider_category_id, $game->provider);
         } catch (ProviderException|RuntimeException $e) {
             return back()->with('error', 'Refresh failed: '.$e->getMessage());
         }

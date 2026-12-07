@@ -17,32 +17,11 @@
     @if (count($slides) > 0)
         @include('site._banner-slider', ['slides' => $slides])
     @else
-        {{-- No banner uploaded yet: a drawn welcome panel in the theme colours. --}}
+        {{-- Use the bundled branded artwork until an administrator uploads a custom slide. --}}
         <section class="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-            <div class="kt-hero">
-                <div class="kt-hero-text">
-                    <p class="kt-hero-brand kt-gold-text">{{ $site->siteName() }}</p>
-                    <p class="kt-hero-ribbon">{{ __('Game top-up platform') }}</p>
-                    <div class="mt-5 flex flex-wrap gap-2">
-                        @foreach (array_slice($features, 0, 2) as $feature)
-                            <span class="kt-hero-chip">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $feature['icon'] !!}</svg>
-                                {{ __($feature['title']) }}
-                            </span>
-                        @endforeach
-                        <span class="kt-hero-chip">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $features[3]['icon'] !!}</svg>
-                            {{ __('24/7 Support') }}
-                        </span>
-                    </div>
-                    <a href="{{ route('games.index') }}" class="kt-btn-gold mt-6">{{ __('Top up now') }} →</a>
-                </div>
-                <div class="kt-hero-art" aria-hidden="true">
-                    @foreach ($games->filter(fn ($g) => $g->logoUrl())->take(3) as $i => $g)
-                        <img src="{{ $g->logoUrl() }}" alt="" class="kt-hero-logo gg-float" style="animation-delay: -{{ $i * 1.6 }}s">
-                    @endforeach
-                </div>
-            </div>
+            <a href="{{ route('games.index') }}" class="kt-hero-artwork" aria-label="{{ __('Explore games and top up now') }}">
+                <img src="{{ asset('art/keo-hero-v2.png') }}" alt="{{ $site->siteName() }} — {{ __('Game top-up platform') }}" fetchpriority="high">
+            </a>
         </section>
     @endif
 
@@ -106,6 +85,12 @@
                 <div class="kt-promo"><img src="{{ $promo['url'] }}" alt="{{ __('Promotion') }}" loading="lazy"></div>
             @endif
         </section>
+    @else
+        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8" aria-label="{{ __('Weekend promotion') }}">
+            <a href="{{ route('games.index') }}" class="kt-promo block">
+                <img src="{{ asset('art/keo-promo-v2.png') }}" alt="{{ __('Weekend promotion — top up now and get more bonus') }}" loading="lazy">
+            </a>
+        </section>
     @endif
 
     <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -114,7 +99,7 @@
             <a href="{{ route('games.index') }}" class="kt-btn-ghost !px-3 !py-1 text-sm">{{ __('View all') }} →</a>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
             @forelse ($games as $game)
                 @include('site._game-card', ['game' => $game])
             @empty
@@ -169,6 +154,8 @@
     </section>
 
     <style>
+        .kt-hero-artwork { display: block; overflow: hidden; border: 1px solid rgba(213, 0, 255, .65); border-radius: 1.15rem; background: #160027; box-shadow: 0 0 28px rgba(128, 0, 255, .38); }
+        .kt-hero-artwork img { display: block; width: 100%; height: auto; object-fit: contain; }
         .kt-hero { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; overflow: hidden; padding: 2rem 1.5rem; border-radius: 1.25rem;
             background: radial-gradient(600px 320px at 85% 30%, rgba(213, 0, 255, .38), transparent 70%), radial-gradient(500px 300px at 10% 100%, rgba(128, 0, 255, .35), transparent 70%), linear-gradient(135deg, #2a0a4e, #14032a);
             border: 1px solid rgba(196, 167, 255, .45); box-shadow: 0 0 50px rgba(124, 58, 237, .4); }
@@ -197,7 +184,7 @@
         .kt-cats { display: flex; gap: .75rem; overflow-x: auto; padding: .8rem; border-radius: 1.25rem; background: rgba(18, 5, 46, .55); border: 1px solid rgba(167, 139, 250, .22); scrollbar-width: none; }
         .kt-cats::-webkit-scrollbar { display: none; }
         .kt-promo { overflow: hidden; border-radius: 1.25rem; border: 1px solid rgba(213, 0, 255, .45); box-shadow: 0 0 22px rgba(213, 0, 255, .25); }
-        .kt-promo img { display: block; width: 100%; height: auto; aspect-ratio: 40 / 9; object-fit: cover; transition: transform .3s ease; }
+        .kt-promo img { display: block; width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; transition: transform .3s ease; }
         a.kt-promo:hover img { transform: scale(1.015); }
         .kt-cat { flex: 1 0 96px; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .8rem .4rem; border-radius: 1rem; text-decoration: none;
             background: rgba(52, 24, 110, .55); border: 1px solid rgba(196, 167, 255, .28); transition: border-color .15s, box-shadow .15s, transform .15s; }

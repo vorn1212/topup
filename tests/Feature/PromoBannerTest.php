@@ -34,9 +34,13 @@ class PromoBannerTest extends TestCase
         return array_merge(['site_name' => 'Neon Games'], $colors, $override);
     }
 
-    public function test_no_promotion_banner_until_a_picture_is_saved(): void
+    public function test_the_bundled_promotion_shows_until_a_picture_is_saved(): void
     {
-        $this->get('/')->assertOk()->assertDontSee('kt-promo"', false);
+        $this->get('/')->assertOk()->assertSee('art/keo-promo-v2.png', false);
+
+        app(SiteSettings::class)->set(['promo_path' => self::FILE]);
+
+        $this->get('/')->assertOk()->assertDontSee('art/keo-promo-v2.png', false);
     }
 
     public function test_saved_promotion_banner_shows_with_its_link(): void

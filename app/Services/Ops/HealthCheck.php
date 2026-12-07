@@ -52,6 +52,7 @@ final class HealthCheck
      */
     public function run(): array
     {
+        $providerLabel = ucfirst((string) config('topup.provider', 'g2bulk'));
         $checks = [
             ['app_key', 'Environment', 'APP_KEY', 'checkAppKey'],
             ['environment', 'Environment', 'APP_ENV', 'checkEnvironment'],
@@ -70,11 +71,10 @@ final class HealthCheck
             ['failed_jobs', 'Queue and scheduler', 'Failed jobs', 'checkFailedJobs'],
             ['stuck_jobs', 'Queue and scheduler', 'Waiting jobs', 'checkStuckJobs'],
 
-            ['provider_mode', 'Provider (RechargeGames)', 'Fake mode', 'checkProviderMode'],
-            ['provider_key', 'Provider (RechargeGames)', 'API key', 'checkProviderKey'],
-            ['provider_balance', 'Provider (RechargeGames)', 'Provider balance', 'checkProviderBalance'],
-            ['webhook', 'Provider (RechargeGames)', 'Webhook', 'checkWebhook'],
-            ['orders', 'Provider (RechargeGames)', 'Orders needing attention', 'checkOrders'],
+            ['provider_mode', "Provider ({$providerLabel})", 'Fake mode', 'checkProviderMode'],
+            ['provider_key', "Provider ({$providerLabel})", 'API key', 'checkProviderKey'],
+            ['provider_balance', "Provider ({$providerLabel})", 'Provider balance', 'checkProviderBalance'],
+            ['orders', "Provider ({$providerLabel})", 'Orders needing attention', 'checkOrders'],
 
             ['bakong_account', 'Payments (Bakong KHQR)', 'Receiving account', 'checkBakongAccount'],
             ['bakong_token', 'Payments (Bakong KHQR)', 'API token', 'checkBakongToken'],
@@ -363,10 +363,10 @@ final class HealthCheck
     /** @return array{0:string,1:string} */
     private function checkProviderMode(): array
     {
-        if (config('rechargegames.fake')) {
+        if (config('topup.fake_provider')) {
             return $this->production()
-                ? [self::FAIL, 'RECHARGEGAMES_FAKE=true: orders are NOT sent to RechargeGames, so customers would pay and receive nothing. Set it to false.']
-                : [self::WARN, 'Fake provider is ON (test mode): orders are not sent to RechargeGames. Set RECHARGEGAMES_FAKE=false before real orders.'];
+                ? [self::FAIL, 'TOPUP_FAKE_PROVIDER=true in production. It is ignored there, but set it to false so nobody is misled.']
+                : [self::WARN, 'Fake provider is ON (test mode): orders are not sent to the supplier. Set TOPUP_FAKE_PROVIDER=false before real orders.'];
         }
 
         return [self::PASS, 'Off: orders go to the real provider.'];
@@ -375,8 +375,10 @@ final class HealthCheck
     /** @return array{0:string,1:string} */
     private function checkProviderKey(): array
     {
-        return blank(config('rechargegames.api_key'))
-            ? [$this->bad(), 'RECHARGEGAMES_API_KEY is empty, so orders cannot be sent.']
+        $provider = (string) config('topup.provider', 'g2bulk');
+        $key = config($provider.'.api_key');
+        return blank($key)
+            ? [$this->bad(), strtoupper($provider).'_API_KEY is empty, so orders cannot be sent.']
             : [self::PASS, 'Set.'];
     }
 
@@ -392,30 +394,22 @@ final class HealthCheck
         $snapshot = $monitor->snapshot();
 
         if ($snapshot === null) {
-            return [self::WARN, 'No balance reading yet. Run: php artisan rechargegames:check-balance'];
+            return [self::WARN, 'No balance reading yet. Run: php artisan provider:check-balance'];
         }
 
         $age = $this->age((int) $snapshot['checked_at']);
         $money = $snapshot['balance'].' '.($snapshot['currency'] ?? '');
-        $maxAge = max(1, (int) config('rechargegames.balance_max_age_minutes', 30)) * 60;
+        $maxAge = max(1, (int) config((string) config('topup.provider', 'g2bulk').'.balance_max_age_minutes', 30)) * 60;
 
         if ($age > $maxAge) {
             return [self::WARN, 'The last balance reading ('.$money.') is '.$this->human($age).' old. Is the scheduler running?'];
         }
 
         if ($monitor->isLow($snapshot)) {
-            return [self::WARN, 'Provider balance is '.$money.', below your alert limit. Top it up in the RechargeGames panel or orders will fail.'];
+            return [self::WARN, 'Provider balance is '.$money.', below your alert limit. Add funds to the supplier wallet or orders may fail.'];
         }
 
         return [self::PASS, $money.' (checked '.$this->human($age).' ago).'];
-    }
-
-    /** @return array{0:string,1:string} */
-    private function checkWebhook(): array
-    {
-        return filled(config('rechargegames.webhook_secret'))
-            ? [self::PASS, 'On. Only correctly signed deliveries are accepted.']
-            : [self::PASS, 'Off (no secret set). Orders are still tracked by polling every minute.'];
     }
 
     /** @return array{0:string,1:string} */

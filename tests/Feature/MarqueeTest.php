@@ -20,10 +20,12 @@ class MarqueeTest extends TestCase
     {
         app(SiteSettings::class)->set(['marquee_text' => 'Big sale <b>today</b>']);
 
-        $this->get('/')->assertOk()
+        $response = $this->get('/')->assertOk()
             ->assertSee('Big sale &lt;b&gt;today&lt;/b&gt;', false)
-            ->assertDontSee('Big sale <b>today</b>', false)
-            ->assertDontSee(SiteSettings::DEFAULT_MARQUEE);
+            ->assertDontSee('Big sale <b>today</b>', false);
+
+        // The default sentence is still the footer's tagline, but no longer in the scrolling line.
+        $this->assertSame(1, substr_count($response->getContent(), e(SiteSettings::DEFAULT_MARQUEE)));
     }
 
     public function test_an_empty_text_hides_the_line(): void

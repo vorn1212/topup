@@ -16,7 +16,7 @@ class PlayerAutoCheckPageTest extends TestCase
     {
         parent::setUp();
 
-        config(['rechargegames.api_key' => 'test-key-123', 'rechargegames.fake' => false, 'fazercards.api_key' => 'test-key-123']);
+        config(['g2bulk.api_key' => 'test-key-123', 'topup.fake_provider' => false]);
     }
 
     private function game(array $attributes = []): Game
@@ -55,19 +55,9 @@ class PlayerAutoCheckPageTest extends TestCase
             ->assertDontSee('Log in to verify your player account automatically');
     }
 
-    public function test_games_without_a_check_category_show_nothing(): void
+    public function test_games_not_linked_to_g2bulk_show_nothing(): void
     {
-        $this->game(['validation_category_id' => null]);
-
-        $this->actingAs(User::factory()->create())->get('/games/pubg-mobile/top-up')
-            ->assertOk()
-            ->assertDontSee('id="player-result"', false);
-    }
-
-    public function test_nothing_is_shown_without_a_provider_key(): void
-    {
-        $this->game();
-        config(['rechargegames.api_key' => '', 'fazercards.api_key' => '']);
+        $this->game(['provider_category_id' => null, 'validation_category_id' => null]);
 
         $this->actingAs(User::factory()->create())->get('/games/pubg-mobile/top-up')
             ->assertOk()

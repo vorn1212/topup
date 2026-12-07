@@ -166,10 +166,8 @@ class LanguageTest extends TestCase
             ->assertSee('Queue worker');
     }
 
-    public function test_the_webhook_does_not_need_a_session_for_the_language(): void
+    public function test_the_old_rechargegames_webhook_address_is_gone(): void
     {
-        config(['rechargegames.webhook_secret' => null]);
-
         $this->postJson('/webhooks/rechargegames', ['x' => 1])->assertNotFound();
     }
 

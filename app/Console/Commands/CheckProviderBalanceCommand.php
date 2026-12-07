@@ -8,9 +8,9 @@ use Illuminate\Console\Command;
 
 class CheckProviderBalanceCommand extends Command
 {
-    protected $signature = 'rechargegames:check-balance';
+    protected $signature = 'provider:check-balance';
 
-    protected $description = 'Read the RechargeGames balance, remember it, and warn staff when it is low.';
+    protected $description = 'Read the supplier (G2Bulk) balance, remember it, and warn staff when it is low.';
 
     public function handle(ProviderBalanceMonitor $monitor): int
     {

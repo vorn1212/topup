@@ -19,7 +19,7 @@ To work as the app user, type `sudo -iu deploy`. Type `exit` to come back. Lines
 - A VPS with Ubuntu 24.04 LTS. A reasonable first size is 2 vCPU and 2-4 GB RAM. For Bakong payment checks the server must reach the internet from a Cambodian address (part 7).
 - A domain name, with an **A record** pointing to the server's IP address.
 - A private repository on GitHub (or similar) for the code.
-- Your real values: Bakong account ID and Bakong Open API token, RechargeGames API key (and money on the RechargeGames balance), a mail service (part 12).
+- Your real values: Bakong account ID and Bakong Open API token, G2Bulk API key (and money on the G2Bulk wallet), a mail service (part 12).
 - All tests green on your own computer: `php artisan test`.
 
 ---
@@ -236,7 +236,7 @@ In `nano`: fill in every empty value and every `YOUR_DOMAIN`. Save with Ctrl+O, 
 - `BAKONG_TOKEN`: your Bakong Open API token from https://api-bakong.nbc.gov.kh. It expires: renew it before then (`/admin/health` warns two weeks ahead). Bakong only answers requests from Cambodian internet addresses, so the server must be in Cambodia (or reach the internet through a Cambodian address).
 - `BAKONG_MERCHANT_NAME` / `BAKONG_MERCHANT_CITY`: what customers see in their bank app. Keep `BAKONG_FAKE=false`.
 - `MAIL_*`: part 12. You can come back to it.
-- `RECHARGEGAMES_API_KEY`: your key. Keep `RECHARGEGAMES_FAKE=false`. Keep `RECHARGEGAMES_WEBHOOK_SECRET` empty until part 13.
+- `G2BULK_API_KEY`: your key. Keep `TOPUP_PROVIDER=g2bulk` and `TOPUP_FAKE_PROVIDER=false`.
 - `GOOGLE_*`: only if you use Google sign-in. In the Google console add `https://YOUR_DOMAIN/auth/google/callback` as an allowed redirect.
 
 Keep a copy of the finished `.env` (especially `APP_KEY`) in your password manager. It is the one file nothing else can recreate.
@@ -418,10 +418,10 @@ After any change to `.env`, always run `php artisan optimize` and `sudo supervis
 
 Do these in order, and stop at the first thing that does not behave:
 
-1. **RechargeGames:** the real `RECHARGEGAMES_API_KEY` is in `.env`, `RECHARGEGAMES_FAKE=false`, and the RechargeGames balance has real money on it. Run `php artisan rechargegames:sync` and `php artisan rechargegames:check-balance`, then look at `/admin/provider`.
-2. **Webhook secret:** only set `RECHARGEGAMES_WEBHOOK_SECRET` after the https site works and you have set the webhook up on the RechargeGames side the way your Phase 8 notes describe. Until it is set the endpoint answers 404 on purpose.
+1. **G2Bulk:** the real `G2BULK_API_KEY` is in `.env`, `TOPUP_FAKE_PROVIDER=false`, and the G2Bulk wallet has real money on it. Run `php artisan g2bulk:status`, `php artisan g2bulk:sync` and `php artisan provider:check-balance`, then look at `/admin/provider`.
+2. **Order tracking:** orders are checked with G2Bulk every minute by the scheduler, so make sure the scheduler and the queue worker run (part 10).
 3. **Small real deposit:** make a deposit of `DEPOSIT_MIN` (1.00) as an ordinary customer and pay the KHQR with your own banking app. Check: the page turns to "paid", the wallet balance went up by exactly that amount, and `/admin/deposits` and `/admin/transactions` show it once.
-4. **Small real order:** buy the cheapest product. Check the order completes and the RechargeGames balance dropped.
+4. **Small real order:** buy the cheapest product. Check the order completes and the G2Bulk wallet balance dropped.
 5. **Failure paths:** let one QR expire without paying (the deposit must end as expired, no money added), and cancel/fail one order if you can do that safely (the wallet must be refunded once).
 6. **Health:** `php artisan ops:check --strict` passes with no WARN you cannot explain.
 
@@ -474,7 +474,7 @@ During maintenance mode callbacks to your site get a 503. Keep updates short and
 
 - [ ] DNS A record points to the server, `https://YOUR_DOMAIN` opens with a valid certificate
 - [ ] `deploy/scripts/smoke-test.sh YOUR_DOMAIN` all `OK`
-- [ ] `APP_ENV=production`, `APP_DEBUG=false`, `RECHARGEGAMES_FAKE=false`
+- [ ] `APP_ENV=production`, `APP_DEBUG=false`, `TOPUP_FAKE_PROVIDER=false`
 - [ ] `.env` is mode 600 and a copy is in your password manager
 - [ ] Root SSH login and password login are off, firewall allows only 22, 80, 443
 - [ ] `sudo supervisorctl status`: all workers RUNNING

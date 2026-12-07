@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\CatalogStatus;
 use App\Enums\MarkupType;
+use App\Services\TopUp\TopUpProviderRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,9 +23,9 @@ class CreateProductRequest extends FormRequest
             'sku' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/', 'unique:products,sku'],
             'description' => ['nullable', 'string', 'max:2000'],
             'provider_offer_id' => [
-                'nullable', 'string', 'max:64',
+                'nullable', 'string', 'max:255',
                 Rule::unique('products', 'provider_offer_id')
-                    ->where('provider', 'rechargegames')
+                    ->where('provider', app(TopUpProviderRegistry::class)->defaultKey())
                     ->where('game_id', $this->input('game_id')),
             ],
             'status' => ['required', Rule::enum(CatalogStatus::class)],
