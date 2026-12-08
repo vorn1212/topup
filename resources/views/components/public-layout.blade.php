@@ -100,18 +100,41 @@
                 </a>
             </nav>
 
-            <div class="flex items-center gap-2 text-sm sm:gap-3">
-                <x-language-switcher />
-                @auth
-                    @can('dashboard.view')
-                        <a href="{{ route('admin.dashboard') }}" class="kt-btn-ghost !px-3 !py-1.5 text-sm">{{ __('Admin') }}</a>
-                    @endcan
-                    <a href="{{ route('dashboard') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Dashboard') }}</a>
-                @else
-                    <a href="{{ route('login') }}" class="kt-btn-ghost inline-flex !px-3 !py-1.5 text-sm">{{ __('Log in') }}</a>
-                    <a href="{{ route('register') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Register') }}</a>
-                @endauth
+            {{-- On phones the flags and account buttons fold into a menu opened by the icon button. --}}
+            <div class="kt-acct" x-data="{ menu: false }" @click.outside="menu = false" @keydown.escape="menu = false">
+                <button type="button" class="kt-acct-toggle" @click="menu = ! menu" :aria-expanded="menu.toString()" aria-controls="kt-acct-panel" aria-label="{{ __('Menu') }}">
+                    <svg x-show="! menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    <svg x-show="menu" style="display: none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+                <div id="kt-acct-panel" class="kt-acct-panel text-sm" :class="{ 'is-open': menu }">
+                    <x-language-switcher />
+                    @auth
+                        @can('dashboard.view')
+                            <a href="{{ route('admin.dashboard') }}" class="kt-btn-ghost !px-3 !py-1.5 text-sm">{{ __('Admin') }}</a>
+                        @endcan
+                        <a href="{{ route('dashboard') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Dashboard') }}</a>
+                    @else
+                        <a href="{{ route('login') }}" class="kt-btn-ghost inline-flex !px-3 !py-1.5 text-sm">{{ __('Log in') }}</a>
+                        <a href="{{ route('register') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Register') }}</a>
+                    @endauth
+                </div>
             </div>
+            <style>
+                .kt-acct { position: relative; }
+                .kt-acct-panel { display: flex; align-items: center; gap: .75rem; }
+                .kt-acct-toggle { display: none; }
+                @media (max-width: 639.98px) {
+                    .kt-acct-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .75rem;
+                        color: #f4ecff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(196, 167, 255, .4); }
+                    .kt-acct-toggle[aria-expanded="true"] { border-color: var(--kt-gold, #f5b301); color: var(--kt-gold-2, #ffd54a); }
+                    .kt-acct-panel { display: none; position: absolute; right: 0; top: calc(100% + .6rem); z-index: 50; min-width: 13rem;
+                        flex-direction: column; align-items: stretch; gap: .6rem; padding: .75rem; border-radius: 1rem;
+                        background: #19052e; border: 1px solid rgba(196, 167, 255, .35); box-shadow: 0 18px 40px rgba(5, 0, 20, .6); }
+                    .kt-acct-panel.is-open { display: flex; }
+                    .kt-acct-panel > form { justify-content: center; }
+                    .kt-acct-panel > a { justify-content: center; text-align: center; padding-top: .6rem !important; padding-bottom: .6rem !important; }
+                }
+            </style>
         </div>
     </header>
     <main class="flex-1">
