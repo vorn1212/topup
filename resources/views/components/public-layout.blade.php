@@ -105,7 +105,7 @@
                 @auth
                     <a href="{{ route('dashboard') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Dashboard') }}</a>
                 @else
-                    <a href="{{ route('login') }}" class="kt-btn-ghost hidden !px-3 !py-1.5 text-sm sm:inline-flex">{{ __('Log in') }}</a>
+                    <a href="{{ route('login') }}" class="kt-btn-ghost inline-flex !px-3 !py-1.5 text-sm">{{ __('Log in') }}</a>
                     <a href="{{ route('register') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Register') }}</a>
                 @endauth
             </div>
