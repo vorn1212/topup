@@ -356,5 +356,11 @@
     "Enter your game server ID": "បញ្ចូល Server ID របស់ហ្គេម",
     "Note:": "ចំណាំ៖",
     "Make sure your User ID and Server ID are correct. Incorrect information may result in failed delivery.": "សូមប្រាកដថា User ID និង Server ID របស់អ្នកត្រឹមត្រូវ។ ព័ត៌មានមិនត្រឹមត្រូវអាចធ្វើឱ្យការបញ្ចូលបរាជ័យ។",
-    "Make sure your User ID is correct. Incorrect information may result in failed delivery.": "សូមប្រាកដថា User ID របស់អ្នកត្រឹមត្រូវ។ ព័ត៌មានមិនត្រឹមត្រូវអាចធ្វើឱ្យការបញ្ចូលបរាជ័យ។"
+    "Make sure your User ID is correct. Incorrect information may result in failed delivery.": "សូមប្រាកដថា User ID របស់អ្នកត្រឹមត្រូវ។ ព័ត៌មានមិនត្រឹមត្រូវអាចធ្វើឱ្យការបញ្ចូលបរាជ័យ។",
+    "Change password": "ប្តូរពាក្យសម្ងាត់",
+    "Set a new password for this user. The password is securely hashed and never shown in the audit log. Share it with the user securely.": "កំណត់ពាក្យសម្ងាត់ថ្មីសម្រាប់អ្នកប្រើនេះ។ ពាក្យសម្ងាត់ត្រូវបានរក្សាទុកក្នុងទម្រង់មានសុវត្ថិភាព ហើយមិនបង្ហាញក្នុងកំណត់ហេតុសវនកម្មទេ។ សូមចែករំលែកវាជាមួយអ្នកប្រើដោយសុវត្ថិភាព។",
+    "New password": "ពាក្យសម្ងាត់ថ្មី",
+    "Confirm new password": "បញ្ជាក់ពាក្យសម្ងាត់ថ្មី",
+    "Reason (saved in the audit log)": "មូលហេតុ (រក្សាទុកក្នុងកំណត់ហេតុសវនកម្ម)",
+    "The user password was changed. Tell the user their new password securely.": "បានប្តូរពាក្យសម្ងាត់អ្នកប្រើហើយ។ សូមផ្ញើពាក្យសម្ងាត់ថ្មីទៅអ្នកប្រើដោយសុវត្ថិភាព។"
 }

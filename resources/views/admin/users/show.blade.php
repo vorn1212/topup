@@ -39,6 +39,18 @@
                 <div class="grid gap-4 md:grid-cols-2">
                     @if ($canManage && auth()->user()->can('users.manage'))
                         <div class="bg-white shadow-sm sm:rounded-lg p-5">
+                            <h3 class="font-semibold text-gray-900">{{ __('Change password') }}</h3>
+                            <p class="mt-1 text-sm text-gray-600">{{ __('Set a new password for this user. The password is securely hashed and never shown in the audit log. Share it with the user securely.') }}</p>
+                            <form method="POST" action="{{ route('admin.users.password', $subject) }}" class="mt-3 space-y-2">
+                                @csrf
+                                <input type="password" name="password" required autocomplete="new-password" minlength="8" class="w-full rounded-md border-gray-300 text-sm" placeholder="{{ __('New password') }}">
+                                <input type="password" name="password_confirmation" required autocomplete="new-password" minlength="8" class="w-full rounded-md border-gray-300 text-sm" placeholder="{{ __('Confirm new password') }}">
+                                <input type="text" name="reason" required minlength="5" maxlength="255" class="w-full rounded-md border-gray-300 text-sm" placeholder="{{ __('Reason (saved in the audit log)') }}">
+                                <button class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">{{ __('Change password') }}</button>
+                            </form>
+                        </div>
+
+                        <div class="bg-white shadow-sm sm:rounded-lg p-5">
                             <h3 class="font-semibold text-gray-900">Account status</h3>
                             <p class="mt-1 text-sm text-gray-600">Suspended users can look around but cannot deposit or order. Banned users cannot log in.</p>
                             <form method="POST" action="{{ route('admin.users.status', $subject) }}" class="mt-3 space-y-2">

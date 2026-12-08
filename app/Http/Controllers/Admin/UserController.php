@@ -19,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use LogicException;
@@ -110,6 +111,20 @@ class UserController extends Controller
             $user,
             fn () => $admin->setWalletFrozen($user, $data['frozen'] === '1', $request->user(), $data['reason']),
             $data['frozen'] === '1' ? 'The wallet was frozen.' : 'The wallet was unfrozen.'
+        );
+    }
+
+    public function changePassword(Request $request, User $user, UserAdminService $admin): RedirectResponse
+    {
+        $data = $request->validate([
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'reason' => ['required', 'string', 'min:5', 'max:255'],
+        ]);
+
+        return $this->run(
+            $user,
+            fn () => $admin->changePassword($user, $data['password'], $request->user(), $data['reason']),
+            __('The user password was changed. Tell the user their new password securely.')
         );
     }
 

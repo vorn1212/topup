@@ -72,6 +72,28 @@ class UserAdminService
         });
     }
 
+    /** Admin-initiated reset. Never records the new password in the audit log. */
+    public function changePassword(User $target, string $password, User $actor, string $reason): void
+    {
+        $this->authorize($actor, 'users.manage');
+        $reason = $this->reason($reason);
+
+        DB::transaction(function () use ($target, $password, $actor, $reason) {
+            $locked = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            $this->assertCanManage($actor, $locked);
+
+            $locked->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            $this->audit->log('user.password_changed_by_admin', $locked, [], [
+                'reason' => $reason,
+                'remember_token_rotated' => true,
+            ], $actor);
+        });
+    }
+
     public function setRole(User $target, UserRole $role, User $actor, string $reason): User
     {
         $this->authorize($actor, 'roles.manage');

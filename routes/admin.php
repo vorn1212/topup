@@ -90,6 +90,7 @@ Route::middleware('can:users.view')->group(function () {
 Route::middleware(['can:users.manage', 'throttle:30,1'])->group(function () {
     Route::post('users/{user}/status', [UserController::class, 'status'])->name('users.status');
     Route::post('users/{user}/freeze', [UserController::class, 'freeze'])->name('users.freeze');
+    Route::post('users/{user}/password', [UserController::class, 'changePassword'])->name('users.password');
 });
 
 Route::post('users/{user}/role', [UserController::class, 'role'])
