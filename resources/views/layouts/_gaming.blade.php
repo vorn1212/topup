@@ -162,7 +162,7 @@
     body.gaming-bg .site-footer { background: rgba(16, 0, 32, .9) !important; border: 0 !important; border-top: 1px solid var(--kt-box-line) !important; box-shadow: 0 -6px 24px rgba(128, 0, 255, .2) !important; border-radius: 0 !important; color: var(--kt-muted) !important; }
 
     /* Slow Purple Galaxy ambience across customer-facing panels and product tiles. */
-    body.gaming-bg :is(.kt-panel, .kt-feature, .kt-pack, .kt-side, .kt-shortcut, .kt-steps li, .kt-cats, .kt-cat:not(.kt-cat-game), .kt-pay, .kt-footer-contact) {
+    body.gaming-bg :is(.kt-panel, .kt-feature, .kt-pack, .kt-side, .kt-shortcut, .kt-cats, .kt-cat:not(.kt-cat-game), .kt-pay, .kt-footer-contact) {
         background-image:
             radial-gradient(circle at 16% 22%, rgba(255,255,255,.76) 0 1px, transparent 1.7px),
             radial-gradient(circle at 78% 72%, rgba(216,180,254,.76) 0 1px, transparent 1.8px),
@@ -191,7 +191,7 @@
         to { box-shadow: 0 0 22px rgba(192,132,252,.28); }
     }
     @media (prefers-reduced-motion: reduce) {
-        body.gaming-bg :is(.kt-panel, .kt-feature, .kt-pack, .kt-side, .kt-shortcut, .kt-steps li, .kt-cats, .kt-cat, .kt-pay, .kt-footer-contact, .kt-game) { animation: none !important; }
+        body.gaming-bg :is(.kt-panel, .kt-feature, .kt-pack, .kt-side, .kt-shortcut, .kt-cats, .kt-cat, .kt-pay, .kt-footer-contact, .kt-game) { animation: none !important; }
     }
 
     /* Pill menu in the public header, with the "Top Up Game" drop-down. */

@@ -59,7 +59,7 @@
             <input type="hidden" name="request_token" value="{{ $requestToken }}" />
             <input type="hidden" name="expected_price" x-bind:value="selected ? raw['p' + selected] : ''" />
 
-            {{-- The game and where the customer is in the four steps. --}}
+            {{-- Game identification --}}
             <aside class="kt-side lg:sticky lg:top-20">
                 <div class="kt-side-game">
                     @if ($game->catalogImageUrl())
@@ -69,12 +69,6 @@
                     @endif
                     <h1 class="kt-side-title">{{ __('Top up :game', ['game' => $game->name]) }}</h1>
                 </div>
-                <ol class="kt-steps hidden lg:block">
-                    <li :class="selected ? 'is-done' : 'is-current'"><span>1</span> {{ __('Enter game info') }}</li>
-                    <li :class="selected ? 'is-done' : ''"><span>2</span> {{ __('Select package') }}</li>
-                    <li :class="selected ? 'is-current' : ''"><span>3</span> {{ __('Payment') }}</li>
-                    <li><span>4</span> {{ __('Complete') }}</li>
-                </ol>
             </aside>
 
             <div class="space-y-5">
@@ -211,12 +205,6 @@
         @media (min-width: 1024px) { .kt-side-logo { width: 96px; height: 96px; } }
         .kt-side-initial { display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 900; color: #ffd54a; background: #3b1a7a; }
         .kt-side-title { font-size: 1.15rem; font-weight: 800; line-height: 1.25; color: #f4ecff; }
-        @media (min-width: 1024px) { .kt-steps { margin-top: 1rem; display: grid; gap: .4rem; } }
-        .kt-steps li { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border-radius: .8rem; font-size: .85rem; font-weight: 600; color: #c4b5fd; border: 1px solid transparent; }
-        .kt-steps li span { width: 1.5rem; height: 1.5rem; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .75rem; font-weight: 800; background: rgba(255, 255, 255, .08); }
-        .kt-steps li.is-current { color: #fff; background: linear-gradient(90deg, rgba(168, 85, 247, .55), rgba(109, 40, 217, .35)); border-color: rgba(216, 180, 254, .5); }
-        .kt-steps li.is-current span, .kt-steps li.is-done span { color: var(--c-primary-ink, #1a0a00); background: var(--c-primary, #f5b301); }
-        .kt-steps li.is-done { color: #e9ddff; }
         .kt-field-label { display: flex; align-items: center; gap: .4rem; margin-bottom: .35rem; font-size: .9rem; font-weight: 700; color: #f4ecff; }
         .kt-field-label svg { color: var(--kt-gold, #ffc107); }
         .kt-field-hint { margin-top: .3rem; font-size: .75rem; color: rgba(221, 214, 254, .65); }
