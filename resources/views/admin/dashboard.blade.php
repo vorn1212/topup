@@ -118,7 +118,7 @@
                             <p class="text-sm text-gray-500">No completed orders in the last {{ \App\Http\Controllers\Admin\DashboardController::DAYS }} days.</p>
                         @else
                             <div class="flex flex-wrap items-center gap-5">
-                                <svg viewBox="0 0 140 140" class="h-36 w-36 flex-none" role="img" aria-label="Orders by game">
+                                <svg viewBox="0 0 140 140" class="kt-orders-donut flex-none" width="144" height="144" role="img" aria-label="Orders by game">
                                     <circle cx="70" cy="70" r="52" fill="none" stroke="rgba(196,181,253,.12)" stroke-width="18"/>
                                     @foreach ($games as $i => $g)
                                         @php $len = $circ * $g['orders'] / $gameTotal; @endphp
@@ -224,6 +224,7 @@
     </div>
 
     <style>
+        .kt-orders-donut { display: block; width: 144px !important; height: 144px !important; min-width: 144px; max-width: 144px; flex: 0 0 144px; overflow: visible; }
         .kt-stat { position: relative; overflow: hidden; padding: 1.1rem 1.2rem; border-radius: 1.1rem; border: 1px solid; backdrop-filter: blur(6px); }
         .kt-stat-value { font-size: clamp(1.3rem, 2.6vw, 1.9rem); font-weight: 800; color: #fff; line-height: 1.15; }
         .kt-stat-label { margin-top: .25rem; font-size: .8rem; color: rgba(255, 255, 255, .78); }
