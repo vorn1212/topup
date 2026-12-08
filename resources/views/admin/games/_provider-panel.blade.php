@@ -51,7 +51,7 @@
                         <div>
                             <label class="block text-xs text-gray-500" for="import_markup_value">Markup value</label>
                             <input id="import_markup_value" name="markup_value" type="text" inputmode="decimal" required
-                                   value="{{ old('markup_value', '20') }}" placeholder="20 (percent) or 0.25 (USD)"
+                                   value="{{ old('markup_value', '10') }}" placeholder="10 (percent) or 0.25 (USD)"
                                    class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm" />
                             <x-input-error :messages="$errors->get('markup_value')" class="mt-1" />
                         </div>
