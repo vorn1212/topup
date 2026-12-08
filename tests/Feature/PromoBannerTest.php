@@ -36,11 +36,11 @@ class PromoBannerTest extends TestCase
 
     public function test_the_bundled_promotion_shows_until_a_picture_is_saved(): void
     {
-        $this->get('/')->assertOk()->assertSee('art/keo-promo-v2.png', false);
+        $this->get('/')->assertOk()->assertSee('art/we-promo-kh-v6.png', false);
 
         app(SiteSettings::class)->set(['promo_path' => self::FILE]);
 
-        $this->get('/')->assertOk()->assertDontSee('art/keo-promo-v2.png', false);
+        $this->get('/')->assertOk()->assertDontSee('art/we-promo-kh-v6.png', false);
     }
 
     public function test_saved_promotion_banner_shows_with_its_link(): void

@@ -147,13 +147,16 @@ class LanguageTest extends TestCase
         $this->withSession(['locale' => 'km'])->get('/')->assertOk()->assertSee('noto-sans-khmer', false);
     }
 
-    public function test_the_switcher_is_on_public_customer_and_login_pages_but_not_in_the_admin_area(): void
+    public function test_the_switcher_is_on_public_customer_login_and_admin_pages(): void
     {
         $this->get('/')->assertSee('name="locale"', false);
         $this->get('/login')->assertSee('name="locale"', false);
         $this->actingAs($this->customer)->get('/dashboard')->assertSee('name="locale"', false);
 
-        $this->actingAs($this->staff('admin'))->get('/admin')->assertOk()->assertDontSee('name="locale"', false);
+        // Admin screens show the switcher with text labels next to the flags.
+        $this->actingAs($this->staff('admin'))->get('/admin')->assertOk()
+            ->assertSee('name="locale"', false)
+            ->assertSee('ខ្មែរ');
     }
 
     public function test_the_admin_area_stays_in_english(): void

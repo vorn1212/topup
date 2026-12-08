@@ -148,7 +148,7 @@ class RolesAndStatusTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Wallet balance');
+            ->assertSee('Wallet Balance');
     }
 
     public function test_login_and_logout_are_audited(): void
