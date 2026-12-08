@@ -22,8 +22,7 @@
     <style>
         .kt-game { display: block; overflow: hidden; border-radius: 1rem; text-decoration: none; background: #2a1259; border: 1px solid rgba(196, 167, 255, .3); transition: transform .2s, border-color .2s, box-shadow .2s; }
         .kt-game:hover { transform: translateY(-3px); border-color: var(--c-primary, #f5b301); box-shadow: 0 0 28px rgba(245, 179, 1, .3); }
-        .kt-game-media { position: relative; aspect-ratio: 4 / 5; background: radial-gradient(circle at 50% 30%, #4c1d95, #24104f); }
-        @media (min-width: 640px) { .kt-game-media { aspect-ratio: 1 / 1; } }
+        .kt-game-media { position: relative; aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 30%, #4c1d95, #24104f); }
         .kt-game-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
         .kt-game:hover .kt-game-media img { transform: scale(1.06); }
         .kt-game-initial { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 900; color: rgba(255, 213, 74, .7); }

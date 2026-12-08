@@ -123,21 +123,21 @@
                         <p class="text-sm text-gray-500">{{ __('No player information is needed for this game.') }}</p>
                     @endforelse
 
-                    @if ($fields->isNotEmpty())
-                        <p class="kt-field-note">
-                            <strong>{{ __('Note:') }}</strong>
-                            {{ $fields->contains(fn ($f) => in_array($f->provider_field_name, ['server_id', 'zone_id'], true))
-                                ? __('Make sure your User ID and Server ID are correct. Incorrect information may result in failed delivery.')
-                                : __('Make sure your User ID is correct. Incorrect information may result in failed delivery.') }}
-                        </p>
-                    @endif
-
                     {{-- Automatic player check: the result card appears right under the text boxes --}}
                     @if ($validationReady)
                         <div id="player-check" data-enabled="1">
                             <div id="player-result" class="hidden" role="status" aria-live="polite"></div>
                             <button type="button" id="player-retry" class="mt-1 hidden text-xs text-indigo-600 hover:underline">{{ __('Try again') }}</button>
                         </div>
+                    @endif
+
+                    @if ($fields->isNotEmpty())
+                        <p class="kt-field-note">
+                            <strong>{{ __('Note:') }}</strong>
+                            <span class="kt-field-note-copy">{{ $fields->contains(fn ($f) => in_array($f->provider_field_name, ['server_id', 'zone_id'], true))
+                                ? __('Make sure your User ID and Server ID are correct. Incorrect information may result in failed delivery.')
+                                : __('Make sure your User ID is correct. Incorrect information may result in failed delivery.') }}</span>
+                        </p>
                     @endif
                 </div>
 
@@ -220,8 +220,22 @@
         .kt-field-label { display: flex; align-items: center; gap: .4rem; margin-bottom: .35rem; font-size: .9rem; font-weight: 700; color: #f4ecff; }
         .kt-field-label svg { color: var(--kt-gold, #ffc107); }
         .kt-field-hint { margin-top: .3rem; font-size: .75rem; color: rgba(221, 214, 254, .65); }
-        .kt-field-note { margin-top: .5rem; padding: .7rem .85rem; border-radius: .75rem; font-size: .8rem; line-height: 1.45; color: #c7d2fe; background: rgba(30, 27, 75, .55); border: 1px solid rgba(99, 102, 241, .35); }
-        .kt-field-note strong { color: #a5b4fc; }
+        .kt-field-note { position: relative; isolation: isolate; overflow: hidden; margin-top: .7rem; padding: .75rem .9rem; border-radius: .85rem; font-size: .8rem; line-height: 1.45; color: #e9d5ff; background: linear-gradient(115deg, rgba(49, 14, 87, .96), rgba(25, 5, 46, .98)); border: 1px solid rgba(192, 132, 252, .52); box-shadow: 0 0 16px rgba(147, 51, 234, .15); animation: kt-player-magic-glow 4.2s ease-in-out infinite; }
+        .kt-field-note::before { position: absolute; inset: 0; content: ''; pointer-events: none; background: linear-gradient(110deg, transparent 15%, rgba(232, 121, 249, .1) 48%, transparent 78%); transform: translateX(-100%); animation: kt-note-shimmer 5s ease-in-out infinite; }
+        .kt-field-note::after, .kt-player-result-card::after { position: absolute; z-index: 0; inset: 0; content: ''; pointer-events: none; background-image: radial-gradient(circle at 8% 24%, rgba(255,255,255,.85) 0 1px, transparent 1.7px), radial-gradient(circle at 24% 78%, rgba(216,180,254,.9) 0 1px, transparent 1.8px), radial-gradient(circle at 53% 20%, rgba(255,255,255,.7) 0 1px, transparent 1.7px), radial-gradient(circle at 74% 68%, rgba(192,132,252,.9) 0 1.2px, transparent 2px), radial-gradient(circle at 93% 33%, rgba(255,255,255,.8) 0 1px, transparent 1.7px); background-size: 100% 100%; opacity: .32; animation: kt-galaxy-twinkle 5s ease-in-out infinite alternate; }
+        .kt-field-note > *, .kt-player-result-card > * { position: relative; z-index: 1; }
+        .kt-field-note strong { color: #f0abfc; }
+        .kt-field-note-copy { display: inline; }
+        .kt-player-result-card { position: relative; isolation: isolate; overflow: hidden; border: 1px solid rgba(192, 132, 252, .65); background: linear-gradient(125deg, rgba(58, 20, 104, .98), rgba(27, 7, 52, .98) 72%); box-shadow: 0 0 18px rgba(147, 51, 234, .22), inset 0 1px rgba(255, 255, 255, .06); animation: kt-player-magic-glow 3.6s ease-in-out infinite; }
+        .kt-player-result-card::before { position: absolute; z-index: 0; inset: -50%; content: ''; background: radial-gradient(ellipse at 20% 30%, rgba(216, 180, 254, .22), transparent 46%), radial-gradient(ellipse at 85% 100%, rgba(168, 85, 247, .28), transparent 48%), radial-gradient(ellipse at 55% 55%, rgba(88, 28, 135, .2), transparent 55%); animation: kt-player-magic-drift 8s ease-in-out infinite alternate; }
+        .kt-player-result-icon { background: linear-gradient(145deg, rgba(168, 85, 247, .34), rgba(91, 33, 182, .46)); color: #e9d5ff; border: 1px solid rgba(216, 180, 254, .38); box-shadow: 0 0 14px rgba(192, 132, 252, .16); }
+        .kt-player-result-card .kt-result-id { color: #f5d0fe; }
+        .kt-player-result-card .kt-result-name { color: #fde68a; }
+        @keyframes kt-note-shimmer { 0%, 72%, 100% { transform: translateX(-100%); } 88% { transform: translateX(100%); } }
+        @keyframes kt-galaxy-twinkle { from { opacity: .18; transform: translate3d(-1%, 0, 0); } to { opacity: .52; transform: translate3d(1%, -1%, 0); } }
+        @keyframes kt-player-magic-glow { 0%, 100% { box-shadow: 0 0 16px rgba(147, 51, 234, .18), inset 0 1px rgba(255, 255, 255, .06); } 50% { box-shadow: 0 0 24px rgba(192, 132, 252, .34), inset 0 1px rgba(255, 255, 255, .1); } }
+        @keyframes kt-player-magic-drift { from { transform: translate3d(-2%, -1%, 0) rotate(-3deg); } to { transform: translate3d(2%, 1%, 0) rotate(3deg); } }
+        @media (prefers-reduced-motion: reduce) { .kt-field-note, .kt-field-note::before, .kt-field-note::after, .kt-player-result-card, .kt-player-result-card::before, .kt-player-result-card::after { animation: none !important; } }
         .kt-step { display: flex; align-items: center; gap: .6rem; font-weight: 800; color: #f4ecff; }
         .kt-step-no { width: 1.8rem; height: 1.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .85rem; font-weight: 900;
             color: var(--c-primary-ink, #1a0a00); background: linear-gradient(180deg, color-mix(in srgb, var(--c-primary, #f5b301) 65%, #fff), var(--c-primary, #f5b301)); }
@@ -295,24 +309,24 @@
                 // The green result card: Game ID (with the server in brackets) and the user name.
                 function showCard(out) {
                     result.textContent = '';
-                    result.className = 'mt-3 flex items-center gap-4 rounded-xl bg-green-50 p-4 ring-1 ring-green-200';
+                    result.className = 'kt-player-result-card mt-3 flex items-center gap-4 rounded-xl p-4';
 
                     var icon = document.createElement('div');
-                    icon.className = 'flex h-12 w-12 flex-none items-center justify-center rounded-full bg-green-100 text-green-600';
+                    icon.className = 'kt-player-result-icon flex h-12 w-12 flex-none items-center justify-center rounded-full';
                     icon.innerHTML = userIcon; // our own constant markup, never user data
 
                     var lines = document.createElement('div');
                     lines.className = 'min-w-0 space-y-1';
-                    lines.appendChild(row(t.gameId, out.gameId, 'break-all font-semibold text-gray-900'));
+                    lines.appendChild(row(t.gameId, out.gameId, 'kt-result-id break-all font-semibold'));
 
                     if (out.name) {
-                        lines.appendChild(row(t.userName, out.name, 'break-all font-bold text-green-700'));
+                        lines.appendChild(row(t.userName, out.name, 'kt-result-name break-all font-bold'));
                     } else {
-                        lines.appendChild(row(t.status, t.found, 'font-semibold text-green-700'));
+                        lines.appendChild(row(t.status, t.found, 'kt-result-name font-semibold'));
                     }
 
                     if (out.region) {
-                        lines.appendChild(row(t.region, out.region, 'text-gray-900'));
+                        lines.appendChild(row(t.region, out.region, 'kt-result-id'));
                     }
 
                     result.appendChild(icon);

@@ -56,7 +56,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="gaming-bg kt-has-bottom-nav flex min-h-screen flex-col bg-gray-100 site-bg font-sans text-gray-900 antialiased">
-    <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
     @include('layouts._halloween')
     @include('layouts._lightning')
 

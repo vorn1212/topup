@@ -18,44 +18,53 @@
         color: var(--kt-ink); background-color: #100020;
     }
 
-    /* Layer 1: near-black purple, neon light only at the edges (as in the design). */
+    /* Shared full-site galaxy background. A dark tint keeps text and glass panels readable. */
     body.gaming-bg::before {
         content: ""; position: fixed; inset: 0; z-index: -3;
-        background:
-            radial-gradient(650px 380px at 0% 0%, rgba(128, 0, 255, .24), transparent 70%),
-            radial-gradient(650px 380px at 100% 0%, rgba(213, 0, 255, .16), transparent 70%),
-            radial-gradient(900px 420px at 50% 120%, rgba(128, 0, 255, .18), transparent 70%),
-            radial-gradient(500px 700px at 100% 60%, rgba(128, 0, 255, .08), transparent 70%),
-            linear-gradient(180deg, #100020 0%, #19052e 50%, #100020 100%);
+        background: linear-gradient(180deg, rgba(13, 2, 30, .46), rgba(22, 3, 43, .56)),
+            url('{{ asset('art/we-galaxy-background.png') }}') center center / cover no-repeat fixed;
     }
 
-    /* Layer 2: a few faint stars, no grid. */
+    /* A restrained star shimmer; the supplied galaxy image already contains the star field. */
     body.gaming-bg::after {
         content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
         background-image:
-            radial-gradient(1.4px 1.4px at 30px 40px, rgba(255, 255, 255, .55), transparent 60%),
-            radial-gradient(1px 1px at 150px 110px, rgba(213, 140, 255, .55), transparent 60%);
-        background-size: 220px 220px, 300px 300px;
-        opacity: .6;
-        animation: gg-move 60s linear infinite;
+            radial-gradient(1px 1px at 12% 24%, rgba(255,255,255,.45) 45%, transparent 70%),
+            radial-gradient(1px 1px at 76% 18%, rgba(220,190,255,.4) 45%, transparent 70%),
+            radial-gradient(1px 1px at 48% 72%, rgba(255,255,255,.35) 45%, transparent 70%);
+        background-size: 680px 600px, 820px 740px, 720px 800px;
+        background-position: 0 0, 120px 40px, 80px 180px;
+        opacity: .28;
+        animation: gg-move 75s linear infinite;
     }
-    @keyframes gg-move { to { background-position: 0 220px, 0 300px; } }
+    @keyframes gg-move { to { background-position: 0 600px, 120px 780px, 80px 900px; } }
 
     /* Layer 3: two slow neon glows at the sides. */
     .gg-orbs { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
     .gg-orbs span { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: .14; animation: gg-float 22s ease-in-out infinite alternate; }
     .gg-orbs span:nth-child(1) { width: 420px; height: 420px; left: -220px; top: 30%; background: #8000ff; }
     .gg-orbs span:nth-child(2) { width: 380px; height: 380px; right: -200px; top: 55%; background: #d500ff; animation-duration: 27s; animation-delay: -6s; }
-    .gg-orbs span:nth-child(3) { display: none; }
+    .gg-orbs span:nth-child(3), .gg-orbs span:nth-child(4), .gg-orbs span:nth-child(5) { display: block; height: 1px; border-radius: 999px; opacity: 0; filter: drop-shadow(0 0 2px rgba(255,255,255,.6)); background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: gg-meteor 24s ease-in-out infinite; }
+    .gg-orbs span:nth-child(3) { width: 46px; top: 14%; left: 12%; transform: rotate(28deg); }
+    .gg-orbs span:nth-child(4) { width: 38px; top: 38%; left: 62%; animation-delay: -1s; transform: rotate(28deg); }
+    .gg-orbs span:nth-child(5) { width: 42px; top: 68%; left: 28%; animation-delay: -2s; transform: rotate(28deg); }
+    @keyframes gg-meteor { 0%, 76%, 100% { opacity: 0; transform: translate3d(0, 0, 0) rotate(28deg); } 78% { opacity: .45; } 86% { opacity: 0; transform: translate3d(24vw, 12vh, 0) rotate(28deg); } }
     @keyframes gg-float { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(40px, -40px, 0) scale(1.1); } }
     .gg-float { animation: gg-bob 5s ease-in-out infinite; }
     @keyframes gg-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 
     body.gaming-bg .site-bg { background-color: transparent !important; }
 
+    .kt-banner-frame { position: relative; }
+    .kt-banner-contact { position: absolute; z-index: 5; right: .8rem; bottom: .8rem; display: inline-flex; align-items: center; gap: .35rem; border: 1px solid rgba(216, 180, 254, .7); border-radius: 999px; padding: .35rem .65rem; color: #fff; background: rgba(21, 3, 42, .88); box-shadow: 0 0 14px rgba(168, 85, 247, .55); font-size: .72rem; line-height: 1; text-decoration: none; backdrop-filter: blur(8px); }
+    .kt-banner-contact svg { width: 15px; height: 15px; color: #d8b4fe; }
+    .kt-banner-contact strong { color: #ffd84d; }
+    .kt-banner-contact:hover { border-color: #f0abfc; background: rgba(91, 33, 182, .92); }
+    .kt-page-back { align-items: center; gap: .4rem; }
+
     /* Admin area: same look, calmer (no moving grid, dimmer glows) so tables stay easy to read. */
-    body.gaming-calm::after { animation: none; opacity: .5; }
-    body.gaming-calm .gg-orbs span { opacity: .14; animation-duration: 60s; }
+    body.gaming-calm::after { opacity: .5; }
+    body.gaming-calm .gg-orbs span:nth-child(-n+2) { opacity: .14; animation-duration: 60s; }
 
     /* ------------------------------------------------------------ building blocks */
     .gg-glass { background: var(--kt-glass); border: 1px solid var(--kt-line-strong); box-shadow: 0 0 40px rgba(124, 58, 237, .25); backdrop-filter: blur(8px); }
@@ -151,6 +160,39 @@
     body.gaming-bg .kt-account-nav > div > div:last-child > button { color: #e9ddff !important; }
     body.gaming-bg .site-header { background: rgba(25, 5, 46, .6) !important; border: 0 !important; border-bottom: 1px solid var(--kt-line) !important; box-shadow: none !important; border-radius: 0 !important; }
     body.gaming-bg .site-footer { background: rgba(16, 0, 32, .9) !important; border: 0 !important; border-top: 1px solid var(--kt-box-line) !important; box-shadow: 0 -6px 24px rgba(128, 0, 255, .2) !important; border-radius: 0 !important; color: var(--kt-muted) !important; }
+
+    /* Slow Purple Galaxy ambience across customer-facing panels and product tiles. */
+    body.gaming-bg :is(.kt-panel, .kt-feature, .kt-pack, .kt-side, .kt-shortcut, .kt-steps li, .kt-cats, .kt-cat:not(.kt-cat-game), .kt-pay, .kt-footer-contact) {
+        background-image:
+            radial-gradient(circle at 16% 22%, rgba(255,255,255,.76) 0 1px, transparent 1.7px),
+            radial-gradient(circle at 78% 72%, rgba(216,180,254,.76) 0 1px, transparent 1.8px),
+            radial-gradient(ellipse at 15% 0%, rgba(147,51,234,.28), transparent 58%),
+            radial-gradient(ellipse at 92% 100%, rgba(88,28,135,.28), transparent 54%),
+            linear-gradient(135deg, rgba(31,8,58,.97), rgba(18,4,34,.98)) !important;
+        background-size: 137px 113px, 181px 149px, 220% 220%, 220% 220%, 100% 100%;
+        animation: kt-galaxy-box-flow 18s ease-in-out infinite alternate;
+    }
+    body.gaming-bg .kt-pack.is-selected {
+        background-image:
+            radial-gradient(circle at 16% 22%, rgba(255,255,255,.78) 0 1px, transparent 1.7px),
+            radial-gradient(circle at 78% 72%, rgba(216,180,254,.78) 0 1px, transparent 1.8px),
+            radial-gradient(ellipse at 50% 0%, rgba(255,213,74,.16), transparent 62%),
+            linear-gradient(135deg, rgba(70,31,104,.98), rgba(31,12,52,.98)) !important;
+        border-color: var(--c-primary, #f5b301) !important;
+        box-shadow: 0 0 22px rgba(245,179,1,.32), 0 0 20px rgba(168,85,247,.2) !important;
+    }
+    body.gaming-bg .kt-game { animation: kt-galaxy-card-edge 5s ease-in-out infinite alternate; }
+    @keyframes kt-galaxy-box-flow {
+        from { background-position: 0 0, 0 0, 0% 40%, 100% 60%, 0 0; }
+        to { background-position: 0 0, 0 0, 100% 60%, 0% 40%, 0 0; }
+    }
+    @keyframes kt-galaxy-card-edge {
+        from { box-shadow: 0 0 12px rgba(147,51,234,.14); }
+        to { box-shadow: 0 0 22px rgba(192,132,252,.28); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        body.gaming-bg :is(.kt-panel, .kt-feature, .kt-pack, .kt-side, .kt-shortcut, .kt-steps li, .kt-cats, .kt-cat, .kt-pay, .kt-footer-contact, .kt-game) { animation: none !important; }
+    }
 
     /* Pill menu in the public header, with the "Top Up Game" drop-down. */
     .kt-pillnav > a, .kt-pillnav > div > button { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .85rem; border-radius: .75rem; border: 1px solid transparent; transition: background .15s, border-color .15s; }

@@ -19,9 +19,12 @@
     @else
         {{-- Use the bundled branded artwork until an administrator uploads a custom slide. --}}
         <section class="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-            <a href="{{ route('games.index') }}" class="kt-hero-artwork" aria-label="{{ __('Explore games and top up now') }}">
-                <img src="{{ asset('art/we-hero-v1.png') }}" alt="{{ $site->siteName() }} — {{ __('Game top-up platform') }}" fetchpriority="high">
-            </a>
+            <div class="kt-banner-frame">
+                <a href="{{ route('games.index') }}" class="kt-hero-artwork" aria-label="{{ __('Explore games and top up now') }}">
+                    <img src="{{ asset('art/we-hero-v1.png') }}" alt="{{ $site->siteName() }} — {{ __('Game top-up platform') }}" fetchpriority="high">
+                </a>
+                @include('site._banner-telegram')
+            </div>
         </section>
     @endif
 
@@ -63,18 +66,24 @@
 
     @if ($promo = $site->promo())
         {{-- Promotion banner uploaded in Admin > Site settings. --}}
-        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        <section id="promotions" class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 scroll-mt-6">
+            <div class="kt-banner-frame">
             @if ($promo['link'])
                 <a href="{{ $promo['link'] }}" class="kt-promo block"><img src="{{ $promo['url'] }}" alt="{{ __('Promotion') }}" loading="lazy"></a>
             @else
                 <div class="kt-promo"><img src="{{ $promo['url'] }}" alt="{{ __('Promotion') }}" loading="lazy"></div>
             @endif
+                @include('site._banner-telegram')
+            </div>
         </section>
     @else
-        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8" aria-label="{{ __('Weekend promotion') }}">
-            <a href="{{ route('games.index') }}" class="kt-promo block">
-                <img src="{{ asset('art/we-promo-v1.png') }}" alt="{{ __('Weekend promotion — top up now and get more bonus') }}" loading="lazy">
-            </a>
+        <section id="promotions" class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 scroll-mt-6" aria-label="{{ __('Weekend promotion') }}">
+            <div class="kt-banner-frame">
+                <a href="{{ route('games.index') }}" class="kt-promo block">
+                    <img src="{{ asset('art/we-promo-kh-v6.png') }}" alt="{{ __('Weekend promotion — top up now and get more bonus') }}" loading="lazy">
+                </a>
+                @include('site._banner-telegram')
+            </div>
         </section>
     @endif
 
@@ -169,19 +178,18 @@
 
         .kt-cats { display: flex; gap: .75rem; overflow-x: auto; padding: .8rem; border-radius: 1.25rem; background: rgba(18, 5, 46, .55); border: 1px solid rgba(167, 139, 250, .22); scrollbar-width: none; }
         .kt-cats::-webkit-scrollbar { display: none; }
-        .kt-promo { display: block; aspect-ratio: 7 / 2; overflow: hidden; border-radius: 1.25rem; border: 1px solid rgba(213, 0, 255, .45); box-shadow: 0 0 22px rgba(213, 0, 255, .25); }
-        .kt-promo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; transition: transform .3s ease; }
+        .kt-promo { display: block; aspect-ratio: 7 / 2; overflow: hidden; border-radius: 1.25rem; border: 1px solid rgba(213, 0, 255, .45); background: #100020; box-shadow: 0 0 22px rgba(213, 0, 255, .25); }
+        .kt-promo img { display: block; width: 100%; height: 100%; object-fit: fill; object-position: center; }
         @media (max-width: 767px) { .kt-promo { aspect-ratio: 8 / 3; border-radius: 1rem; } }
-        a.kt-promo:hover img { transform: scale(1.015); }
         .kt-cat { flex: 1 0 96px; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .8rem .4rem; border-radius: 1rem; text-decoration: none;
             background: rgba(52, 24, 110, .55); border: 1px solid rgba(196, 167, 255, .28); transition: border-color .15s, box-shadow .15s, transform .15s; }
-        .kt-cat-game { position: relative; display: block; flex: 0 0 116px; height: 88px; max-width: none; overflow: hidden; padding: 0; background: #19052e; }
+        .kt-cat-game { position: relative; display: block; flex: 0 0 92px; height: 92px; max-width: none; overflow: hidden; padding: 0; background: #19052e; }
         .kt-cat-image, .kt-cat-image img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
         .kt-cat-image img { object-fit: cover; transition: transform .25s ease; }
         .kt-cat-game:hover .kt-cat-image img { transform: scale(1.06); }
         .kt-cat-initial { display: grid; width: 100%; height: 100%; place-items: center; background: radial-gradient(circle at 45% 28%, #672bc1, #19052e 75%); color: #ffd54a; font-size: 2rem; font-weight: 900; }
         .kt-cat-game .kt-cat-name { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; display: -webkit-box; width: 100%; padding: .34rem .3rem; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; background: linear-gradient(180deg, transparent, rgba(9, 1, 20, .94) 35%); color: #fff; font-size: .68rem; line-height: 1.1; text-shadow: 0 1px 4px #000; }
-        @media (min-width: 640px) { .kt-cat-game { flex-basis: 132px; height: 96px; } .kt-cat-game .kt-cat-name { font-size: .72rem; } }
+        @media (min-width: 640px) { .kt-cat-game { flex-basis: 104px; height: 104px; } .kt-cat-game .kt-cat-name { font-size: .72rem; } }
         .kt-cat:hover { transform: translateY(-2px); border-color: var(--c-primary); box-shadow: 0 0 18px rgba(245, 179, 1, .3); }
         .kt-cat.is-active { background: linear-gradient(180deg, rgba(168, 85, 247, .65), rgba(109, 40, 217, .65)); border-color: rgba(216, 180, 254, .7); box-shadow: 0 0 20px rgba(168, 85, 247, .45); }
         .kt-cat-icon { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: .8rem; color: #e9ddff; }

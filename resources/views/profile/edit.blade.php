@@ -13,7 +13,7 @@
                 </div>
             </div>
 
-            <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
+            <div id="security" class="p-4 sm:p-8 bg-white shadow sm:rounded-lg scroll-mt-6">
                 <div class="max-w-xl">
                     @include('profile.partials.update-password-form')
                 </div>

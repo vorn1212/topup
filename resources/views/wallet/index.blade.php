@@ -28,7 +28,7 @@
                 <x-dash-button route="wallet.deposit.create" label="Deposit" :primary="true" />
             </div>
 
-            <div class="bg-white shadow-sm sm:rounded-lg p-5">
+            <div id="transactions" class="bg-white shadow-sm sm:rounded-lg p-5 scroll-mt-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <h3 class="font-semibold text-gray-900">{{ __('Transaction history') }}</h3>
                     <div class="flex flex-wrap gap-2 text-sm">

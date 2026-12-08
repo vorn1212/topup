@@ -22,6 +22,8 @@ class DashboardService
             'total_orders' => 0,
             'pending_orders' => 0,
             'completed_orders' => 0,
+            'total_spending' => '0.0000',
+            'bonus_cashback' => '0.0000',
             'recent_orders' => collect(),
             'recent_transactions' => collect(),
         ];
@@ -45,13 +47,26 @@ class DashboardService
             $stats['total_orders'] = (int) ($counts->total ?? 0);
             $stats['pending_orders'] = (int) ($counts->pending ?? 0);
             $stats['completed_orders'] = (int) ($counts->completed ?? 0);
+            $stats['total_spending'] = (string) (DB::table('orders')
+                ->where('user_id', $user->id)
+                ->where('status', 'completed')
+                ->where('currency', $stats['currency'])
+                ->sum('selling_price') ?? 0);
 
             $stats['recent_orders'] = $this->recent('orders', $user, [
-                'order_number', 'game_name', 'product_name', 'selling_price', 'status', 'created_at',
+                'order_number', 'game_name', 'product_name', 'selling_price', 'currency', 'status', 'created_at',
             ]);
         }
 
         if (Schema::hasTable('wallet_transactions')) {
+            $stats['bonus_cashback'] = (string) (DB::table('wallet_transactions')
+                ->where('user_id', $user->id)
+                ->where('type', 'bonus')
+                ->where('direction', 'credit')
+                ->where('status', 'completed')
+                ->where('currency', $stats['currency'])
+                ->sum('amount') ?? 0);
+
             $stats['recent_transactions'] = $this->recent('wallet_transactions', $user, [
                 'type', 'direction', 'amount', 'description', 'status', 'created_at',
             ]);

@@ -21,7 +21,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="gaming-bg {{ request()->routeIs('admin.*') ? 'gaming-calm' : 'kt-has-bottom-nav' }} font-sans antialiased">
-        <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
         @include('layouts._halloween')
         @include('layouts._lightning')
 
@@ -31,8 +31,13 @@
             <!-- Page Heading -->
             @isset($header)
                 <header class="bg-white shadow site-header">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                        {{ $header }}
+                    <div class="max-w-7xl mx-auto flex items-center gap-4 py-6 px-4 sm:px-6 lg:px-8">
+                        @unless (request()->routeIs('admin.*'))
+                            <a href="{{ route('dashboard') }}" class="kt-btn-ghost kt-page-back shrink-0" onclick="if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { event.preventDefault(); history.back(); }">
+                                <span aria-hidden="true">←</span> {{ __('Back') }}
+                            </a>
+                        @endunless
+                        <div>{{ $header }}</div>
                     </div>
                 </header>
             @endisset

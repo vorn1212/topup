@@ -31,6 +31,7 @@
         </style>
     </head>
     <body class="gaming-bg font-sans text-gray-900 antialiased">
+        @include('layouts._lightning')
         <div class="gg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 site-bg">
             <div class="mb-3">

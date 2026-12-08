@@ -30,22 +30,32 @@
 
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
             @forelse ($products as $product)
-                <div class="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-gray-200 transition hover:-translate-y-0.5 sm:gap-3 sm:p-4">
+                @if ($product->is_available)
+                    <a href="{{ route('games.topup', [$game->slug, 'product' => $product->id]) }}"
+                       class="group flex items-center justify-between gap-2 rounded-2xl bg-white p-3 text-left text-gray-900 no-underline shadow-sm ring-1 ring-gray-200 transition hover:-translate-y-0.5 hover:ring-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:gap-3 sm:p-4">
                     <div class="min-w-0">
                         <p class="break-words text-sm font-medium text-gray-900 sm:text-base">{{ $product->name }}</p>
                         @if (filled($product->description))
                             <p class="text-xs text-gray-500">{{ $product->description }}</p>
                         @endif
                         <p class="mt-1 font-semibold text-indigo-600">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
-                        @if ($product->is_available)
-                            <a href="{{ route('games.topup', [$game->slug, 'product' => $product->id]) }}"
-                               class="kt-btn-gold mt-1 !rounded-lg !px-3 !py-1 text-xs">{{ __('Top up') }}</a>
-                        @else
-                            <span class="mt-1 inline-block text-xs text-gray-400">{{ __('Unavailable') }}</span>
-                        @endif
+                        <span class="kt-btn-gold mt-1 !rounded-lg !px-3 !py-1 text-xs">{{ __('Top up') }}</span>
                     </div>
                     <x-package-icon :url="$product->iconUrl($game)" class="h-10 w-10 shrink-0 sm:h-16 sm:w-16" />
-                </div>
+                    </a>
+                @else
+                    <div class="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 opacity-60 shadow-sm ring-1 ring-gray-200 sm:gap-3 sm:p-4">
+                        <div class="min-w-0">
+                            <p class="break-words text-sm font-medium text-gray-900 sm:text-base">{{ $product->name }}</p>
+                            @if (filled($product->description))
+                                <p class="text-xs text-gray-500">{{ $product->description }}</p>
+                            @endif
+                            <p class="mt-1 font-semibold text-indigo-600">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
+                            <span class="mt-1 inline-block text-xs text-gray-400">{{ __('Unavailable') }}</span>
+                        </div>
+                        <x-package-icon :url="$product->iconUrl($game)" class="h-10 w-10 shrink-0 sm:h-16 sm:w-16" />
+                    </div>
+                @endif
             @empty
                 <p class="col-span-full text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
             @endforelse

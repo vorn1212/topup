@@ -75,6 +75,8 @@
                 @endif
             @endforeach
 
+            @include('site._banner-telegram')
+
             @if ($count > 1)
                 <div class="gg-dots" aria-hidden="true">
                     @foreach ($slides as $i => $slide)
