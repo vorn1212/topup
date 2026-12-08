@@ -52,9 +52,7 @@
 
             <!-- Settings Dropdown -->
             <div class="hidden lg:flex lg:items-center lg:ms-6 gap-3">
-                @unless (request()->routeIs('admin.*'))
-                    <x-language-switcher />
-                @endunless
+                <x-language-switcher :show-labels="request()->routeIs('admin.*')" />
 
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
@@ -120,11 +118,9 @@
 
         <!-- Responsive Settings Options -->
         <div class="pt-4 pb-1 border-t border-gray-200">
-            @unless (request()->routeIs('admin.*'))
-                <div class="px-4 pb-3">
-                    <x-language-switcher />
-                </div>
-            @endunless
+            <div class="px-4 pb-3">
+                <x-language-switcher :show-labels="request()->routeIs('admin.*')" />
+            </div>
 
             <div class="px-4">
                 <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>

@@ -1,3 +1,5 @@
+@props(['showLabels' => false])
+
 @php $current = app()->getLocale(); @endphp
 
 <form method="POST" action="{{ route('locale.update') }}" class="inline-flex items-center gap-2" aria-label="{{ __('Language') }}">
@@ -5,7 +7,7 @@
     @foreach (\App\Http\Middleware\SetLocale::LOCALES as $code => $name)
         <button type="submit" name="locale" value="{{ $code }}" lang="{{ $code }}" title="{{ $name }}"
                 @if ($current === $code) aria-current="true" @endif
-                class="inline-flex items-center rounded p-0.5 transition {{ $current === $code ? 'ring-2 ring-indigo-600' : 'opacity-60 ring-1 ring-gray-200 hover:opacity-100' }}">
+                class="inline-flex items-center gap-1.5 rounded px-1.5 py-1 transition {{ $current === $code ? 'ring-2 ring-indigo-600' : 'opacity-70 ring-1 ring-gray-200 hover:opacity-100' }}">
             <span class="sr-only">{{ $name }}</span>
 
             @if ($code === 'km')
@@ -29,6 +31,9 @@
                     <path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="12"/>
                     <path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="7"/>
                 </svg>
+            @endif
+            @if ($showLabels)
+                <span class="text-xs font-semibold {{ $current === $code ? 'text-indigo-700' : 'text-gray-600' }}">{{ $code === 'km' ? 'ខ្មែរ' : 'EN' }}</span>
             @endif
         </button>
     @endforeach
