@@ -159,14 +159,62 @@ class LanguageTest extends TestCase
             ->assertSee('ខ្មែរ');
     }
 
-    public function test_the_admin_area_stays_in_english(): void
+    public function test_the_admin_area_follows_the_chosen_language(): void
     {
         $super = $this->staff('super_admin');
 
-        $this->actingAs($super)->withSession(['locale' => 'km'])->get('/admin/health')
+        $this->actingAs($super)->get('/admin/health')
             ->assertOk()
             ->assertSee('lang="en"', false)
-            ->assertSee('Queue worker');
+            ->assertSee('Audit log');
+
+        $super->forceFill(['locale' => 'km'])->save();
+
+        $this->actingAs($super)->get('/admin/health')
+            ->assertOk()
+            ->assertSee('lang="km"', false)
+            ->assertSee('កំណត់ហេតុសវនកម្ម')       // the admin menu
+            ->assertSee('កម្មករជួរការងារ')         // page content: "Queue worker"
+            ->assertDontSee('Queue worker');
+    }
+
+    public function test_every_admin_screen_renders_in_khmer(): void
+    {
+        $order = Order::findOrFail($this->placeOrder()->order_id);
+        $super = $this->staff('super_admin');
+        $super->forceFill(['locale' => 'km'])->save();
+        $product = \App\Models\Product::query()->firstOrFail();
+        $game = \App\Models\Game::query()->firstOrFail();
+
+        // The provider screen asks G2Bulk for the account status.
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['username' => 'shop', 'balance' => '25.00'], 200)]);
+
+        $urls = [
+            '/admin', '/admin/attention', '/admin/games', '/admin/games/create', '/admin/games/'.$game->id.'/edit',
+            '/admin/products', '/admin/products/create', '/admin/products/'.$product->id.'/edit', '/admin/products/'.$product->id.'/history',
+            '/admin/provider', '/admin/orders', '/admin/orders/'.$order->id, '/admin/deposits', '/admin/transactions',
+            '/admin/users', '/admin/users/'.$this->customer->id, '/admin/reports', '/admin/audit', '/admin/health', '/admin/settings',
+        ];
+
+        foreach ($urls as $url) {
+            $this->actingAs($super)->get($url)->assertOk()->assertSee('lang="km"', false);
+        }
+
+        // The bulk price dropdown on the products screen.
+        $this->actingAs($super)->get('/admin/products')
+            ->assertSee('បង្កើន / បន្ថយតម្លៃតាមចំនួនទឹកប្រាក់ (USD)')
+            ->assertDontSee('Increase / decrease price by an amount (USD)');
+    }
+
+    public function test_choosing_khmer_from_an_admin_page_takes_effect(): void
+    {
+        $admin = $this->staff('admin');
+
+        $this->actingAs($admin)->from('/admin')->post('/locale', ['locale' => 'km'])->assertRedirect('/admin');
+
+        $this->actingAs($admin->fresh())->get('/admin')->assertOk()
+            ->assertSee('lang="km"', false)
+            ->assertSee('ផ្ទាំងគ្រប់គ្រង');
     }
 
     public function test_the_old_rechargegames_webhook_address_is_gone(): void
@@ -301,8 +349,8 @@ class LanguageTest extends TestCase
         foreach ($iterator as $file) {
             $path = str_replace('\\', '/', $file->getPathname());
 
-            // The admin area stays in English.
-            if (! str_ends_with($path, '.blade.php') || str_contains($path, '/views/admin/') || str_ends_with($path, 'admin-nav.blade.php')) {
+            // Customer and admin views alike: every sentence must have a Khmer translation.
+            if (! str_ends_with($path, '.blade.php')) {
                 continue;
             }
 

@@ -40,12 +40,13 @@ enum BulkOperation: string
         $sign = str_starts_with($value, '-') ? '−' : '+';
         $abs = ltrim($value, '-');
 
+        // Translated with placeholders so the amount is never touched by the translation.
         return match ($this) {
-            self::AddAmount => "Change every selected selling price by {$sign}".Money::display($abs),
-            self::AddPercent => "Change every selected selling price by {$sign}{$abs}%",
-            self::SetMarkupPercent => "Set the markup of every selected product to {$abs}% over cost",
-            self::SetMarkupAmount => 'Set the markup of every selected product to '.Money::display($abs).' over cost',
-            self::SetFixedPrice => 'Set the selling price of every selected product to '.Money::display($abs),
+            self::AddAmount => __('Change every selected selling price by :amount', ['amount' => $sign.Money::display($abs)]),
+            self::AddPercent => __('Change every selected selling price by :amount', ['amount' => "{$sign}{$abs}%"]),
+            self::SetMarkupPercent => __('Set the markup of every selected product to :amount over cost', ['amount' => "{$abs}%"]),
+            self::SetMarkupAmount => __('Set the markup of every selected product to :amount over cost', ['amount' => Money::display($abs)]),
+            self::SetFixedPrice => __('Set the selling price of every selected product to :amount', ['amount' => Money::display($abs)]),
         };
     }
 }

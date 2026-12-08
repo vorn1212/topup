@@ -1,16 +1,16 @@
 @php
     $bulkHints = collect(\App\Enums\BulkOperation::cases())
-        ->mapWithKeys(fn ($case) => [$case->value => $case->hint()])
+        ->mapWithKeys(fn ($case) => [$case->value => __($case->hint())])
         ->all();
 @endphp
 
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Products</h2>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Products') }}</h2>
             @can('pricing.manage')
                 <a href="{{ route('admin.products.create') }}"
-                   class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">New product</a>
+                   class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">{{ __('New product') }}</a>
             @endcan
         </div>
     </x-slot>
@@ -23,21 +23,21 @@
             <x-input-error :messages="$errors->get('delete')" />
 
             <form method="GET" class="flex flex-wrap gap-2">
-                <input type="text" name="q" value="{{ $search }}" placeholder="Search name or SKU"
+                <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Search name or SKU') }}"
                        class="rounded-md border-gray-300 text-sm shadow-sm w-56" />
                 <select name="game_id" class="rounded-md border-gray-300 text-sm shadow-sm">
-                    <option value="">All games</option>
+                    <option value="">{{ __('All games') }}</option>
                     @foreach ($games as $game)
                         <option value="{{ $game->id }}" @selected($gameId === $game->id)>{{ $game->name }}</option>
                     @endforeach
                 </select>
                 <select name="status" class="rounded-md border-gray-300 text-sm shadow-sm">
-                    <option value="">Any status</option>
+                    <option value="">{{ __('Any status') }}</option>
                     @foreach (\App\Enums\CatalogStatus::cases() as $case)
-                        <option value="{{ $case->value }}" @selected($status === $case)>{{ $case->label() }}</option>
+                        <option value="{{ $case->value }}" @selected($status === $case)>{{ __($case->label()) }}</option>
                     @endforeach
                 </select>
-                <button class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm hover:bg-gray-50">Filter</button>
+                <button class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm hover:bg-gray-50">{{ __('Filter') }}</button>
             </form>
 
             @can('pricing.manage')
@@ -48,22 +48,22 @@
                     @csrf
                     <div class="flex flex-wrap items-end gap-3">
                         <div>
-                            <label class="block text-xs text-gray-500" for="bulk_operation">Bulk action for ticked products</label>
+                            <label class="block text-xs text-gray-500" for="bulk_operation">{{ __('Bulk action for ticked products') }}</label>
                             <select id="bulk_operation" name="operation" x-model="op" class="rounded-md border-gray-300 text-sm shadow-sm">
                                 @foreach (\App\Enums\BulkOperation::cases() as $case)
-                                    <option value="{{ $case->value }}">{{ $case->label() }}</option>
+                                    <option value="{{ $case->value }}">{{ __($case->label()) }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-500" for="bulk_value">Value</label>
+                            <label class="block text-xs text-gray-500" for="bulk_value">{{ __('Value') }}</label>
                             <input id="bulk_value" name="value" type="text" inputmode="decimal" required
                                    value="{{ old('value') }}" :placeholder="hints[op]"
                                    class="rounded-md border-gray-300 text-sm shadow-sm w-44" />
                         </div>
-                        <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Preview changes</button>
+                        <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">{{ __('Preview changes') }}</button>
                     </div>
-                    <p class="mt-2 text-xs text-gray-500">Tick products in the table first. You will see every old and new price before anything changes.</p>
+                    <p class="mt-2 text-xs text-gray-500">{{ __('Tick products in the table first. You will see every old and new price before anything changes.') }}</p>
                     <x-input-error :messages="$errors->get('product_ids')" class="mt-1" />
                     <x-input-error :messages="$errors->get('product_ids.*')" class="mt-1" />
                     <x-input-error :messages="$errors->get('operation')" class="mt-1" />
@@ -76,9 +76,9 @@
                     <thead>
                         <tr class="text-left text-gray-500">
                             @can('pricing.manage')
-                                <th class="p-3 w-8"><input type="checkbox" id="select-all" class="rounded border-gray-300" title="Select all on this page"></th>
+                                <th class="p-3 w-8"><input type="checkbox" id="select-all" class="rounded border-gray-300" title="{{ __('Select all on this page') }}"></th>
                             @endcan
-                            <th class="p-3">Game</th><th>Product</th><th>Cost</th><th>Selling</th><th>Profit</th><th>Status</th><th class="p-3 text-right">Actions</th>
+                            <th class="p-3">{{ __('Game') }}</th><th>{{ __('Product') }}</th><th>{{ __('Cost') }}</th><th>{{ __('Selling') }}</th><th>{{ __('Profit') }}</th><th>{{ __('Status') }}</th><th class="p-3 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -100,9 +100,9 @@
                                 <td class="{{ $product->isBelowCost() ? 'text-red-600' : 'text-green-700' }}">
                                     {{ \App\Support\Money::display($product->profit(), $product->currency) }}
                                     @if ($product->isApprovedPromotion())
-                                        <span class="ms-1 rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800" title="A super admin approved this below-cost price">Promotion</span>
+                                        <span class="ms-1 rounded bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800" title="{{ __('A super admin approved this below-cost price') }}">{{ __('Promotion') }}</span>
                                     @elseif ($product->isBelowCost())
-                                        <span class="ms-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800" title="Below cost without an approved promotion: customers cannot order it">Not selling</span>
+                                        <span class="ms-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800" title="{{ __('Below cost without an approved promotion: customers cannot order it') }}">{{ __('Not selling') }}</span>
                                     @endif
                                 </td>
                                 <td><x-status-badge :status="$product->status->value" /></td>
@@ -116,21 +116,21 @@
                                             </form>
                                         @endforeach
                                     @endcan
-                                    <a href="{{ route('admin.products.edit', $product) }}" class="ml-1 text-indigo-600 hover:underline">Edit</a>
-                                    <a href="{{ route('admin.products.history', $product) }}" class="ml-3 text-gray-600 hover:underline">History</a>
+                                    <a href="{{ route('admin.products.edit', $product) }}" class="ml-1 text-indigo-600 hover:underline">{{ __('Edit') }}</a>
+                                    <a href="{{ route('admin.products.history', $product) }}" class="ml-3 text-gray-600 hover:underline">{{ __('History') }}</a>
                                     <form method="POST" action="{{ route('admin.products.toggle', $product) }}" class="inline">
                                         @csrf @method('PATCH')
-                                        <button class="ml-3 text-gray-600 hover:underline">{{ $product->status->value === 'active' ? 'Disable' : 'Enable' }}</button>
+                                        <button class="ml-3 text-gray-600 hover:underline">{{ $product->status->value === 'active' ? __('Disable') : __('Enable') }}</button>
                                     </form>
                                 <form method="POST" action="{{ route('admin.products.destroy', $product) }}" class="inline"
-                                      onsubmit="return confirm('Delete this product permanently?');">
+                                      onsubmit="return confirm(@js(__('Delete this product permanently?')));">
                                     @csrf @method('DELETE')
-                                    <button class="ml-3 text-red-600 hover:underline">Delete</button>
+                                    <button class="ml-3 text-red-600 hover:underline">{{ __('Delete') }}</button>
                                 </form>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="p-6 text-center text-gray-500">No products found.</td></tr>
+                            <tr><td colspan="8" class="p-6 text-center text-gray-500">{{ __('No products found.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

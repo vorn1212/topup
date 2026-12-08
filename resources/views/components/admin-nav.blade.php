@@ -50,8 +50,8 @@
 
 <aside x-data="{ open: false }" class="admin-sidebar bg-white border-b border-gray-200 lg:min-h-[calc(100vh-4rem)] lg:border-b-0 lg:border-e">
     <div class="flex items-center justify-between px-4 py-3 lg:hidden">
-        <span class="text-sm font-semibold text-gray-800">Admin menu</span>
-        <button type="button" @click="open = ! open" class="rounded-md p-2 text-gray-500 hover:bg-gray-50" aria-label="Toggle admin menu" :aria-expanded="open.toString()">
+        <span class="text-sm font-semibold text-gray-800">{{ __('Admin menu') }}</span>
+        <button type="button" @click="open = ! open" class="rounded-md p-2 text-gray-500 hover:bg-gray-50" aria-label="{{ __('Toggle admin menu') }}" :aria-expanded="open.toString()">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -64,7 +64,7 @@
 
             @if (count($visible) > 0)
                 <div>
-                    <div class="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{{ $title }}</div>
+                    <div class="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{{ __($title) }}</div>
 
                     <ul class="space-y-0.5">
                         @foreach ($visible as [$label, $route, $pattern, $permission, $badge])
@@ -73,7 +73,7 @@
                                 <a href="{{ route($route) }}"
                                    @if ($active) aria-current="page" @endif
                                    class="flex items-center justify-between rounded-md px-3 py-2 text-sm {{ $active ? 'bg-indigo-600 font-medium text-white' : 'text-gray-700 hover:bg-gray-50' }}">
-                                    <span>{{ $label }}</span>
+                                    <span>{{ __($label) }}</span>
                                     @if ($badge > 0)
                                         <span class="ml-2 rounded-full bg-red-600 px-1.5 text-xs text-white">{{ $badge > 99 ? '99+' : $badge }}</span>
                                     @endif

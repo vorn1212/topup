@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Price history: {{ $product->name }}</h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Price history: :product', ['product' => $product->name]) }}</h2>
     </x-slot>
 
     <x-admin-nav />
@@ -11,14 +11,14 @@
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="text-left text-gray-500">
-                            <th class="p-3">When</th><th>Admin</th><th>Selling price</th><th>Cost</th><th>Markup</th><th>Mode</th><th>Reason</th>
+                            <th class="p-3">{{ __('When') }}</th><th>{{ __('Admin') }}</th><th>{{ __('Selling price') }}</th><th>{{ __('Cost') }}</th><th>{{ __('Markup') }}</th><th>{{ __('Mode') }}</th><th>{{ __('Reason') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($histories as $history)
                             <tr class="border-t align-top">
                                 <td class="p-3 whitespace-nowrap">{{ $history->created_at?->format('M d, Y H:i') }}</td>
-                                <td>{{ $history->admin?->email ?? 'System' }}</td>
+                                <td>{{ $history->admin?->email ?? __('System') }}</td>
                                 <td class="whitespace-nowrap">
                                     {{ \App\Support\Money::display((string) $history->old_price) }} →
                                     <strong>{{ \App\Support\Money::display((string) $history->new_price) }}</strong>
@@ -33,12 +33,12 @@
                                 <td>
                                     {{ $history->reason }}
                                     @if ($history->batch_id)
-                                        <span class="block text-xs text-gray-400">batch {{ \Illuminate\Support\Str::limit($history->batch_id, 8, '') }}</span>
+                                        <span class="block text-xs text-gray-400">{{ __('batch :id', ['id' => \Illuminate\Support\Str::limit($history->batch_id, 8, '')]) }}</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="p-6 text-center text-gray-500">No price changes yet.</td></tr>
+                            <tr><td colspan="7" class="p-6 text-center text-gray-500">{{ __('No price changes yet.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -46,7 +46,7 @@
 
             {{ $histories->links() }}
 
-            <a href="{{ route('admin.products.edit', $product) }}" class="text-sm text-indigo-600 hover:underline">← Back to product</a>
+            <a href="{{ route('admin.products.edit', $product) }}" class="text-sm text-indigo-600 hover:underline">← {{ __('Back to product') }}</a>
         </div>
     </div>
 </x-app-layout>

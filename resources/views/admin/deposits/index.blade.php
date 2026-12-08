@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Deposits</h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Deposits') }}</h2>
     </x-slot>
 
     <x-admin-nav />
@@ -11,27 +11,27 @@
 
             <form method="GET" class="flex flex-wrap items-end gap-3 bg-white shadow-sm sm:rounded-lg p-4">
                 <div>
-                    <label class="block text-xs text-gray-500">Search</label>
-                    <input type="text" name="q" value="{{ $q }}" placeholder="Deposit no., e-mail, ABA transaction" class="rounded-md border-gray-300 text-sm">
+                    <label class="block text-xs text-gray-500">{{ __('Search') }}</label>
+                    <input type="text" name="q" value="{{ $q }}" placeholder="{{ __('Deposit no., e-mail, ABA transaction') }}" class="rounded-md border-gray-300 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-500">Status</label>
+                    <label class="block text-xs text-gray-500">{{ __('Status') }}</label>
                     <select name="status" class="rounded-md border-gray-300 text-sm">
-                        <option value="">All</option>
+                        <option value="">{{ __('All') }}</option>
                         @foreach (\App\Enums\DepositStatus::cases() as $case)
-                            <option value="{{ $case->value }}" @selected($status === $case)>{{ $case->label() }}</option>
+                            <option value="{{ $case->value }}" @selected($status === $case)>{{ __($case->label()) }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">Filter</button>
-                <a href="{{ route('admin.deposits.index') }}" class="text-sm text-gray-500 hover:underline">Reset</a>
+                <button class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">{{ __('Filter') }}</button>
+                <a href="{{ route('admin.deposits.index') }}" class="text-sm text-gray-500 hover:underline">{{ __('Reset') }}</a>
             </form>
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="text-left text-gray-500">
-                            <th class="p-3">Deposit</th><th>Customer</th><th>Amount</th><th>Status</th><th>Payment step</th><th>Method / transaction</th><th>Created</th><th>Paid</th>
+                            <th class="p-3">{{ __('Deposit') }}</th><th>{{ __('Customer') }}</th><th>{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th>{{ __('Payment step') }}</th><th>{{ __('Method / transaction') }}</th><th>{{ __('Created') }}</th><th>{{ __('Paid') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -43,14 +43,14 @@
                                 <td><x-status-badge :status="$deposit->status->value" /></td>
                                 <td class="text-xs text-gray-600">{{ $deposit->gateway_stage ?? '-' }}@if ($deposit->gateway_error) <span class="text-red-600">({{ $deposit->gateway_error }})</span>@endif</td>
                                 <td class="text-xs">
-                                    <span class="text-gray-700">{{ \App\Services\Payment\DepositService::METHOD_LABELS[$deposit->payment_method] ?? $deposit->payment_method }}</span>
+                                    <span class="text-gray-700">{{ __(\App\Services\Payment\DepositService::METHOD_LABELS[$deposit->payment_method] ?? $deposit->payment_method) }}</span>
                                     <span class="block max-w-[14rem] truncate font-mono text-gray-500" title="{{ $deposit->aba_transaction_id }}">{{ $deposit->aba_transaction_id ?? '-' }}</span>
                                 </td>
                                 <td>{{ $deposit->created_at->format('Y-m-d H:i') }}</td>
                                 <td>{{ $deposit->paid_at?->format('Y-m-d H:i') ?? '-' }}</td>
                             </tr>
                         @empty
-                            <tr class="border-t"><td colspan="8" class="p-4 text-gray-500">No deposits found.</td></tr>
+                            <tr class="border-t"><td colspan="8" class="p-4 text-gray-500">{{ __('No deposits found.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

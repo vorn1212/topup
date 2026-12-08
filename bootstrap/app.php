@@ -14,7 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            Route::middleware(['web', 'auth', 'role:support,admin,super_admin'])
+            // SetLocale so the language switcher in the admin header takes effect here too.
+            Route::middleware(['web', 'auth', 'role:support,admin,super_admin', \App\Http\Middleware\SetLocale::class])
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));

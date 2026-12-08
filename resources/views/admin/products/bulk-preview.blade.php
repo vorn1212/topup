@@ -10,12 +10,12 @@
         'below_cost' => 'bg-yellow-100 text-yellow-800',
         'invalid' => 'bg-red-100 text-red-800',
     ];
-    $labels = ['ok' => 'Will change', 'unchanged' => 'No change', 'below_cost' => 'Below cost', 'invalid' => 'Invalid'];
+    $labels = ['ok' => __('Will change'), 'unchanged' => __('No change'), 'below_cost' => __('Below cost'), 'invalid' => __('Invalid')];
 @endphp
 
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Review bulk price change</h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Review bulk price change') }}</h2>
     </x-slot>
 
     <x-admin-nav />
@@ -25,28 +25,28 @@
             <x-flash />
 
             <div class="bg-white shadow-sm sm:rounded-lg p-5">
-                <p class="text-sm text-gray-500">Action</p>
+                <p class="text-sm text-gray-500">{{ __('Action') }}</p>
                 <p class="font-medium text-gray-900">{{ $operation->describe($value) }}</p>
                 <p class="mt-1 text-sm text-gray-600">
-                    {{ $summary['total'] }} selected ·
-                    <strong>{{ $summary['writes'] }}</strong> will change ·
-                    {{ $summary['unchanged'] }} unchanged
-                    @if ($summary['below_cost'] > 0) · <span class="text-yellow-700">{{ $summary['below_cost'] }} below cost</span> @endif
-                    @if ($summary['invalid'] > 0) · <span class="text-red-700">{{ $summary['invalid'] }} invalid</span> @endif
+                    {{ __(':count selected', ['count' => $summary['total']]) }} ·
+                    <strong>{{ __(':count will change', ['count' => $summary['writes']]) }}</strong> ·
+                    {{ __(':count unchanged', ['count' => $summary['unchanged']]) }}
+                    @if ($summary['below_cost'] > 0) · <span class="text-yellow-700">{{ __(':count below cost', ['count' => $summary['below_cost']]) }}</span> @endif
+                    @if ($summary['invalid'] > 0) · <span class="text-red-700">{{ __(':count invalid', ['count' => $summary['invalid']]) }}</span> @endif
                 </p>
             </div>
 
             @if ($summary['invalid'] > 0)
                 <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                    Some products would get an invalid price. The whole batch is blocked: nothing can be applied until you go back and untick them or change the value.
+                    {{ __('Some products would get an invalid price. The whole batch is blocked: nothing can be applied until you go back and untick them or change the value.') }}
                 </div>
             @endif
             @if ($summary['below_cost'] > 0)
                 <div class="rounded-md bg-yellow-50 p-4 text-sm text-yellow-800">
                     @if ($canLoss)
-                        Some products would be sold <strong>below their provider cost</strong>. Tick the loss confirmation below only if this is intended.
+                        {{ __('Some products would be sold below their provider cost. Tick the loss confirmation below only if this is intended.') }}
                     @else
-                        Some products would be sold <strong>below their provider cost</strong>. Only a super admin can approve that, so this batch is blocked. Go back and adjust it.
+                        {{ __('Some products would be sold below their provider cost. Only a super admin can approve that, so this batch is blocked. Go back and adjust it.') }}
                     @endif
                 </div>
             @endif
@@ -55,7 +55,7 @@
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="text-left text-gray-500">
-                            <th class="p-3">Game</th><th>Product</th><th>Cost</th><th>Old price</th><th>New price</th><th>Change</th><th>Profit after</th><th class="p-3">Result</th>
+                            <th class="p-3">{{ __('Game') }}</th><th>{{ __('Product') }}</th><th>{{ __('Cost') }}</th><th>{{ __('Old price') }}</th><th>{{ __('New price') }}</th><th>{{ __('Change') }}</th><th>{{ __('Profit after') }}</th><th class="p-3">{{ __('Result') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -79,7 +79,7 @@
                                 <td class="font-semibold">
                                     {{ $hasNew ? \App\Support\Money::display($row['new_price']) : '—' }}
                                     @if ($hasNew && $row['new_type'] !== $row['old_type'])
-                                        <span class="block text-xs font-normal text-gray-500">mode: {{ str_replace('_', ' ', $row['new_type']->value) }}</span>
+                                        <span class="block text-xs font-normal text-gray-500">{{ __('mode:') }} {{ __($row['new_type']->label()) }}</span>
                                     @endif
                                 </td>
                                 <td>{{ $diffText }}</td>
@@ -87,7 +87,7 @@
                                 <td class="p-3">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badges[$row['state']] }}">{{ $labels[$row['state']] }}</span>
                                     @if ($row['message'])
-                                        <span class="block text-xs text-gray-500">{{ $row['message'] }}</span>
+                                        <span class="block text-xs text-gray-500">{{ __($row['message']) }}</span>
                                     @endif
                                 </td>
                             </tr>
@@ -106,31 +106,31 @@
                 <input type="hidden" name="fingerprint" value="{{ $fingerprint }}" />
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700" for="reason">Reason for this change</label>
-                    <input id="reason" name="reason" type="text" required value="{{ old('reason') }}" placeholder="Supplier cost increase"
+                    <label class="block text-sm font-medium text-gray-700" for="reason">{{ __('Reason for this change') }}</label>
+                    <input id="reason" name="reason" type="text" required value="{{ old('reason') }}" placeholder="{{ __('Supplier cost increase') }}"
                            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500" />
                     <x-input-error :messages="$errors->get('reason')" class="mt-1" />
                 </div>
 
                 <label class="block text-sm text-gray-700">
                     <input type="checkbox" name="confirm" value="1" class="rounded border-gray-300">
-                    I reviewed the table above and want to change {{ $summary['writes'] }} price(s).
+                    {{ __('I reviewed the table above and want to change :count price(s).', ['count' => $summary['writes']]) }}
                 </label>
                 <x-input-error :messages="$errors->get('confirm')" class="mt-1" />
 
                 @if ($summary['below_cost'] > 0 && $canLoss)
                     <label class="block text-sm text-yellow-800">
                         <input type="checkbox" name="confirm_loss" value="1" class="rounded border-gray-300">
-                        I confirm selling {{ $summary['below_cost'] }} product(s) below cost.
+                        {{ __('I confirm selling :count product(s) below cost.', ['count' => $summary['below_cost']]) }}
                     </label>
                 @endif
 
                 <div class="flex items-center gap-3">
                     <button @disabled($blocked)
                             class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">
-                        Apply changes
+                        {{ __('Apply changes') }}
                     </button>
-                    <a href="{{ route('admin.products.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+                    <a href="{{ route('admin.products.index') }}" class="text-sm text-gray-600 hover:underline">{{ __('Cancel') }}</a>
                 </div>
             </form>
         </div>

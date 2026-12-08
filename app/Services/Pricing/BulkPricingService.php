@@ -121,7 +121,7 @@ class BulkPricingService
 
         if (Money::cmp($newPrice, $cost) < 0) {
             $plan['state'] = 'below_cost';
-            $plan['message'] = 'Below the provider cost of '.Money::display($cost).'.';
+            $plan['message'] = __('Below the provider cost of :cost.', ['cost' => Money::display($cost)]);
 
             return $plan;
         }

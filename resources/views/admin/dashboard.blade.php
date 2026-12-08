@@ -33,8 +33,8 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">Dashboard</h2>
-                <p class="text-sm text-gray-500">Overview of your top-up platform</p>
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Dashboard') }}</h2>
+                <p class="text-sm text-gray-500">{{ __('Overview of your top-up platform') }}</p>
             </div>
             <span class="kt-chip">📅 {{ $from->format('M j') }} – {{ $to->format('M j, Y') }}</span>
         </div>
@@ -49,23 +49,23 @@
                 @if ($canSeeMoney)
                     <div class="kt-stat kt-stat-purple">
                         <p class="kt-stat-value">{{ Money::format($summary['revenue'], $currency) }}</p>
-                        <p class="kt-stat-label">Total sales ({{ \App\Http\Controllers\Admin\DashboardController::DAYS }} days)</p>
+                        <p class="kt-stat-label">{{ __('Total sales (:days days)', ['days' => \App\Http\Controllers\Admin\DashboardController::DAYS]) }}</p>
                     </div>
                 @endif
                 @if ($canSeeOrders)
                     <div class="kt-stat kt-stat-blue">
                         <p class="kt-stat-value">{{ number_format(array_sum($orderStats)) }}</p>
-                        <p class="kt-stat-label">Total orders</p>
+                        <p class="kt-stat-label">{{ __('Total orders') }}</p>
                     </div>
                 @endif
                 <div class="kt-stat kt-stat-green">
                     <p class="kt-stat-value">{{ number_format($totalUsers) }}</p>
-                    <p class="kt-stat-label">Total users · {{ $activeUsers }} active · {{ $suspendedUsers }} suspended</p>
+                    <p class="kt-stat-label">{{ __('Total users · :active active · :suspended suspended', ['active' => $activeUsers, 'suspended' => $suspendedUsers]) }}</p>
                 </div>
                 @if ($canSeeMoney)
                     <div class="kt-stat kt-stat-orange">
                         <p class="kt-stat-value">{{ Money::format($summary['profit'], $currency) }}</p>
-                        <p class="kt-stat-label">Total profit ({{ \App\Http\Controllers\Admin\DashboardController::DAYS }} days)</p>
+                        <p class="kt-stat-label">{{ __('Total profit (:days days)', ['days' => \App\Http\Controllers\Admin\DashboardController::DAYS]) }}</p>
                     </div>
                 @endif
             </div>
@@ -73,12 +73,12 @@
             @if ($canSeeOrders || $canSeeMoney)
                 <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     @if ($canSeeOrders)
-                        <a href="{{ route('admin.orders.index', ['status' => 'processing']) }}" class="kt-mini"><span>Pending orders</span><strong class="text-yellow-700">{{ number_format($orderStats['pending']) }}</strong></a>
-                        <a href="{{ route('admin.orders.index', ['status' => 'completed']) }}" class="kt-mini"><span>Successful orders</span><strong class="text-green-700">{{ number_format($orderStats['completed']) }}</strong></a>
-                        <a href="{{ route('admin.orders.index', ['status' => 'failed']) }}" class="kt-mini"><span>Failed / refunded</span><strong class="text-red-700">{{ number_format($orderStats['failed']) }}</strong></a>
+                        <a href="{{ route('admin.orders.index', ['status' => 'processing']) }}" class="kt-mini"><span>{{ __('Pending orders') }}</span><strong class="text-yellow-700">{{ number_format($orderStats['pending']) }}</strong></a>
+                        <a href="{{ route('admin.orders.index', ['status' => 'completed']) }}" class="kt-mini"><span>{{ __('Successful orders') }}</span><strong class="text-green-700">{{ number_format($orderStats['completed']) }}</strong></a>
+                        <a href="{{ route('admin.orders.index', ['status' => 'failed']) }}" class="kt-mini"><span>{{ __('Failed / refunded') }}</span><strong class="text-red-700">{{ number_format($orderStats['failed']) }}</strong></a>
                     @endif
                     @if ($canSeeMoney)
-                        <div class="kt-mini"><span>Customer wallets</span><strong>{{ Money::format($summary['wallets_total'], $currency) }}</strong></div>
+                        <div class="kt-mini"><span>{{ __('Customer wallets') }}</span><strong>{{ Money::format($summary['wallets_total'], $currency) }}</strong></div>
                     @endif
                 </div>
             @endif
@@ -87,10 +87,10 @@
                 <div class="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
                     <div class="bg-white shadow-sm rounded-2xl p-5">
                         <div class="mb-3 flex items-center justify-between">
-                            <h3 class="font-semibold text-gray-900">Sales overview</h3>
-                            <a href="{{ route('admin.reports.index') }}" class="text-sm text-indigo-600 hover:underline">Reports →</a>
+                            <h3 class="font-semibold text-gray-900">{{ __('Sales overview') }}</h3>
+                            <a href="{{ route('admin.reports.index') }}" class="text-sm text-indigo-600 hover:underline">{{ __('Reports') }} →</a>
                         </div>
-                        <svg viewBox="0 0 {{ $chartW }} {{ $chartH }}" class="w-full h-auto" role="img" aria-label="Completed sales per day">
+                        <svg viewBox="0 0 {{ $chartW }} {{ $chartH }}" class="w-full h-auto" role="img" aria-label="{{ __('Completed sales per day') }}">
                             <defs>
                                 <linearGradient id="kt-area" x1="0" x2="0" y1="0" y2="1">
                                     <stop offset="0" stop-color="#a855f7" stop-opacity=".55"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/>
@@ -105,7 +105,7 @@
                             <polyline points="{{ $points }}" fill="none" stroke="#c084fc" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
                             @foreach ($daily->values() as $i => $d)
                                 <circle cx="{{ round($x($i), 1) }}" cy="{{ round($y((float) $d['revenue']), 1) }}" r="4.5" fill="#f4ecff" stroke="#a855f7" stroke-width="2">
-                                    <title>{{ \Illuminate\Support\Carbon::parse($d['day'])->format('M j') }}: {{ Money::format($d['revenue'], $currency) }} · {{ $d['orders'] }} orders</title>
+                                    <title>{{ \Illuminate\Support\Carbon::parse($d['day'])->format('M j') }}: {{ Money::format($d['revenue'], $currency) }} · {{ __(':count orders', ['count' => $d['orders']]) }}</title>
                                 </circle>
                                 <text x="{{ round($x($i), 1) }}" y="{{ $chartH - 6 }}" text-anchor="middle" font-size="11" fill="#c4b5fd">{{ \Illuminate\Support\Carbon::parse($d['day'])->format('M j') }}</text>
                             @endforeach
@@ -113,12 +113,12 @@
                     </div>
 
                     <div class="bg-white shadow-sm rounded-2xl p-5">
-                        <h3 class="mb-3 font-semibold text-gray-900">Orders by game</h3>
+                        <h3 class="mb-3 font-semibold text-gray-900">{{ __('Orders by game') }}</h3>
                         @if ($games->isEmpty())
-                            <p class="text-sm text-gray-500">No completed orders in the last {{ \App\Http\Controllers\Admin\DashboardController::DAYS }} days.</p>
+                            <p class="text-sm text-gray-500">{{ __('No completed orders in the last :days days.', ['days' => \App\Http\Controllers\Admin\DashboardController::DAYS]) }}</p>
                         @else
                             <div class="flex flex-wrap items-center gap-5">
-                                <svg viewBox="0 0 140 140" class="kt-orders-donut flex-none" width="144" height="144" role="img" aria-label="Orders by game">
+                                <svg viewBox="0 0 140 140" class="kt-orders-donut flex-none" width="144" height="144" role="img" aria-label="{{ __('Orders by game') }}">
                                     <circle cx="70" cy="70" r="52" fill="none" stroke="rgba(196,181,253,.12)" stroke-width="18"/>
                                     @foreach ($games as $i => $g)
                                         @php $len = $circ * $g['orders'] / $gameTotal; @endphp
@@ -127,7 +127,7 @@
                                         @php $offset += $len; @endphp
                                     @endforeach
                                     <text x="70" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="#f4ecff">{{ $games->sum('orders') }}</text>
-                                    <text x="70" y="86" text-anchor="middle" font-size="11" fill="#c4b5fd">orders</text>
+                                    <text x="70" y="86" text-anchor="middle" font-size="11" fill="#c4b5fd">{{ __('orders') }}</text>
                                 </svg>
                                 <ul class="min-w-0 flex-1 space-y-1.5 text-sm">
                                     @foreach ($games as $i => $g)
@@ -148,14 +148,14 @@
                 @if ($canSeeOrders)
                     <div class="bg-white shadow-sm rounded-2xl p-5">
                         <div class="mb-3 flex items-center justify-between">
-                            <h3 class="font-semibold text-gray-900">Recent orders</h3>
-                            <a href="{{ route('admin.orders.index') }}" class="text-sm text-indigo-600 hover:underline">View all →</a>
+                            <h3 class="font-semibold text-gray-900">{{ __('Recent orders') }}</h3>
+                            <a href="{{ route('admin.orders.index') }}" class="text-sm text-indigo-600 hover:underline">{{ __('View all') }} →</a>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="min-w-full text-sm">
                                 <thead>
                                     <tr class="text-left text-gray-500">
-                                        <th class="py-2 pe-3">Order</th><th class="pe-3">Customer</th><th class="pe-3">Game</th><th class="pe-3">Package</th><th class="pe-3">Amount</th><th class="pe-3">Status</th><th>Time</th>
+                                        <th class="py-2 pe-3">{{ __('Order') }}</th><th class="pe-3">{{ __('Customer') }}</th><th class="pe-3">{{ __('Game') }}</th><th class="pe-3">{{ __('Package') }}</th><th class="pe-3">{{ __('Amount') }}</th><th class="pe-3">{{ __('Status') }}</th><th>{{ __('Time') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -175,7 +175,7 @@
                                             <td class="whitespace-nowrap text-gray-500">{{ $order->created_at->diffForHumans() }}</td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="7" class="py-4 text-center text-gray-500">No orders yet.</td></tr>
+                                        <tr><td colspan="7" class="py-4 text-center text-gray-500">{{ __('No orders yet.') }}</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -185,12 +185,12 @@
 
                 @if ($quick)
                     <div class="bg-white shadow-sm rounded-2xl p-5">
-                        <h3 class="mb-3 font-semibold text-gray-900">⚡ Quick actions</h3>
+                        <h3 class="mb-3 font-semibold text-gray-900">⚡ {{ __('Quick actions') }}</h3>
                         <div class="kt-quick-grid">
                             @foreach ($quick as [$label, $route, $perm, $icon])
                                 <a href="{{ route($route) }}" class="kt-quick">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon !!}</svg>
-                                    <span>{{ $label }}</span>
+                                    <span>{{ __($label) }}</span>
                                 </a>
                             @endforeach
                         </div>
@@ -199,12 +199,12 @@
             </div>
 
             <div class="bg-white shadow-sm rounded-2xl p-5">
-                <h3 class="font-semibold text-gray-900 mb-3">Staff</h3>
+                <h3 class="font-semibold text-gray-900 mb-3">{{ __('Staff') }}</h3>
                 <div class="overflow-x-auto">
                     <table class="min-w-full text-sm">
                         <thead>
                             <tr class="text-left text-gray-500">
-                                <th class="py-2">Name</th><th>Email</th><th>Role</th><th>Status</th>
+                                <th class="py-2">{{ __('Name') }}</th><th>{{ __('Email') }}</th><th>{{ __('Role') }}</th><th>{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -212,7 +212,7 @@
                                 <tr class="border-t">
                                     <td class="py-2">{{ $member->name }}</td>
                                     <td>{{ $member->email }}</td>
-                                    <td>{{ $member->role->label() }}</td>
+                                    <td>{{ __($member->role->label()) }}</td>
                                     <td><x-status-badge :status="$member->status->value" /></td>
                                 </tr>
                             @endforeach

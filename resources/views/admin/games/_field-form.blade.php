@@ -12,15 +12,15 @@
         @unless ($adding) @method('PATCH') @endunless
 
         <div>
-            <label class="text-xs text-gray-500">Label</label>
+            <label class="text-xs text-gray-500">{{ __('Label') }}</label>
             <input name="label" type="text" required class="{{ $cell }}" value="{{ $adding ? old('label') : $field->label }}" placeholder="Player ID" />
         </div>
         <div>
-            <label class="text-xs text-gray-500">Field name</label>
+            <label class="text-xs text-gray-500">{{ __('Field name') }}</label>
             <input name="provider_field_name" type="text" required class="{{ $cell }}" value="{{ $adding ? old('provider_field_name') : $field->provider_field_name }}" placeholder="player_id" />
         </div>
         <div>
-            <label class="text-xs text-gray-500">Type</label>
+            <label class="text-xs text-gray-500">{{ __('Type') }}</label>
             <select name="type" class="{{ $cell }}">
                 @foreach (['text', 'number', 'select'] as $type)
                     <option value="{{ $type }}" @selected(($adding ? old('type', 'text') : $field->type) === $type)>{{ $type }}</option>
@@ -28,33 +28,33 @@
             </select>
         </div>
         <div>
-            <label class="text-xs text-gray-500">Rules</label>
+            <label class="text-xs text-gray-500">{{ __('Rules') }}</label>
             <input name="validation_rules" type="text" class="{{ $cell }}" value="{{ $adding ? old('validation_rules') : $field->validation_rules }}" placeholder="digits_between:5,15" />
         </div>
         <div>
-            <label class="text-xs text-gray-500">Options (select)</label>
+            <label class="text-xs text-gray-500">{{ __('Options (select)') }}</label>
             <input name="options" type="text" class="{{ $cell }}" value="{{ $adding ? old('options') : implode(', ', $field->options ?? []) }}" placeholder="Asia, Europe" />
         </div>
         <div class="flex items-end gap-2">
             <div class="w-16">
-                <label class="text-xs text-gray-500">Sort</label>
+                <label class="text-xs text-gray-500">{{ __('Sort') }}</label>
                 <input name="sort_order" type="number" min="0" class="{{ $cell }}" value="{{ $adding ? old('sort_order', 0) : $field->sort_order }}" />
             </div>
             <label class="pb-2 text-xs text-gray-600 whitespace-nowrap">
-                <input type="checkbox" name="required" value="1" class="rounded border-gray-300" @checked($adding ? old('required', '1') : $field->required)> Required
+                <input type="checkbox" name="required" value="1" class="rounded border-gray-300" @checked($adding ? old('required', '1') : $field->required)> {{ __('Required') }}
             </label>
         </div>
 
         <div class="col-span-2 md:col-span-6 flex gap-3">
-            <button class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">{{ $adding ? 'Add field' : 'Save field' }}</button>
+            <button class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500">{{ $adding ? __('Add field') : __('Save field') }}</button>
         </div>
     </form>
 
     @unless ($adding)
         <form method="POST" action="{{ route('admin.games.fields.destroy', [$game, $field]) }}" class="mt-1"
-              onsubmit="return confirm('Remove this field?')">
+              onsubmit="return confirm(@js(__('Remove this field?')))">
             @csrf @method('DELETE')
-            <button class="text-xs text-red-600 hover:underline">Remove</button>
+            <button class="text-xs text-red-600 hover:underline">{{ __('Remove') }}</button>
         </form>
     @endunless
 </div>

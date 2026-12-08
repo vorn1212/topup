@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Games</h2>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Games') }}</h2>
             <a href="{{ route('admin.games.create') }}"
-               class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">New game</a>
+               class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500">{{ __('New game') }}</a>
         </div>
     </x-slot>
 
@@ -14,16 +14,16 @@
             <x-flash />
 
             <form method="GET" class="flex gap-2">
-                <input type="text" name="q" value="{{ $search }}" placeholder="Search name or slug"
+                <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Search name or slug') }}"
                        class="rounded-md border-gray-300 text-sm shadow-sm w-64" />
-                <button class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm hover:bg-gray-50">Search</button>
+                <button class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm hover:bg-gray-50">{{ __('Search') }}</button>
             </form>
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="text-left text-gray-500">
-                            <th class="p-3">Game</th><th>Slug</th><th>Products</th><th>Sort</th><th>Status</th><th class="text-right p-3">Actions</th>
+                            <th class="p-3">{{ __('Game') }}</th><th>{{ __('Slug') }}</th><th>{{ __('Products') }}</th><th>{{ __('Sort') }}</th><th>{{ __('Status') }}</th><th class="text-right p-3">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -44,20 +44,20 @@
                                 <td>{{ $game->sort_order }}</td>
                                 <td><x-status-badge :status="$game->status->value" /></td>
                                 <td class="p-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('admin.games.edit', $game) }}" class="text-indigo-600 hover:underline">Edit</a>
+                                    <a href="{{ route('admin.games.edit', $game) }}" class="text-indigo-600 hover:underline">{{ __('Edit') }}</a>
                                     <form method="POST" action="{{ route('admin.games.toggle', $game) }}" class="inline">
                                         @csrf @method('PATCH')
-                                        <button class="ml-3 text-gray-600 hover:underline">{{ $game->status->value === 'active' ? 'Disable' : 'Enable' }}</button>
+                                        <button class="ml-3 text-gray-600 hover:underline">{{ $game->status->value === 'active' ? __('Disable') : __('Enable') }}</button>
                                     </form>
                                     <form method="POST" action="{{ route('admin.games.destroy', $game) }}" class="inline"
-                                          onsubmit="return confirm('Delete this game? This cannot be undone.')">
+                                          onsubmit="return confirm(@js(__('Delete this game? This cannot be undone.')))">
                                         @csrf @method('DELETE')
-                                        <button class="ml-3 text-red-600 hover:underline">Delete</button>
+                                        <button class="ml-3 text-red-600 hover:underline">{{ __('Delete') }}</button>
                                     </form>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="p-6 text-center text-gray-500">No games yet.</td></tr>
+                            <tr><td colspan="6" class="p-6 text-center text-gray-500">{{ __('No games yet.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

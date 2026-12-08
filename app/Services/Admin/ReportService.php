@@ -87,7 +87,7 @@ class ReportService
 
         if ($length > self::MAX_DAYS) {
             $start = $end->copy()->subDays(self::MAX_DAYS - 1)->startOfDay();
-            $notice = 'The period is limited to '.self::MAX_DAYS.' days. The start date was moved.';
+            $notice = __('The period is limited to :days days. The start date was moved.', ['days' => self::MAX_DAYS]);
         }
 
         return ['from' => $start, 'to' => $end, 'preset' => $preset, 'notice' => $notice];
