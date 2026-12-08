@@ -70,7 +70,7 @@
                     ->active()->orderBy('sort_order')->orderBy('name')->limit(10)->get(['id', 'name', 'slug', 'logo'])
                     ->map(fn ($g) => ['name' => $g->name, 'slug' => $g->slug, 'logo' => $g->logoUrl()])->all());
             @endphp
-            <nav class="kt-pillnav hidden items-center gap-1 text-sm font-semibold md:flex" aria-label="{{ __('Menu') }}">
+            <nav class="kt-pillnav hidden items-center gap-1 text-sm font-semibold sm:flex" aria-label="{{ __('Menu') }}">
                 <a href="{{ route('home') }}" @class(['nav-ink-link', 'is-active' => request()->routeIs('home')])>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
                     {{ __('Home') }}
