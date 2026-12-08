@@ -186,7 +186,7 @@
                 @if ($quick)
                     <div class="bg-white shadow-sm rounded-2xl p-5">
                         <h3 class="mb-3 font-semibold text-gray-900">⚡ Quick actions</h3>
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="kt-quick-grid">
                             @foreach ($quick as [$label, $route, $perm, $icon])
                                 <a href="{{ route($route) }}" class="kt-quick">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icon !!}</svg>
@@ -235,9 +235,12 @@
         .kt-mini { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem 1rem; border-radius: .9rem; background: rgba(36, 16, 79, .72); border: 1px solid rgba(167, 139, 250, .22); font-size: .85rem; color: #c4b5fd; text-decoration: none; }
         .kt-mini strong { font-size: 1.1rem; color: #f4ecff; }
         a.kt-mini:hover { border-color: var(--c-primary); }
-        .kt-quick { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .9rem .4rem; border-radius: .9rem; text-align: center; font-size: .78rem; font-weight: 600; color: #f4ecff;
-            background: rgba(52, 24, 110, .55); border: 1px solid rgba(196, 167, 255, .3); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
-        .kt-quick svg { color: var(--c-primary); }
-        .kt-quick:hover { border-color: var(--c-primary); box-shadow: 0 0 18px rgba(245, 179, 1, .25); }
+        .kt-quick-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .7rem; }
+        @media (min-width: 768px) { .kt-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: .75rem; } }
+        .kt-quick { display: flex; min-width: 0; min-height: 96px; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; padding: .85rem .5rem; border-radius: 1rem; text-align: center; font-size: .8rem; font-weight: 700; color: #f4ecff;
+            background: linear-gradient(145deg, rgba(78, 28, 132, .72), rgba(30, 7, 55, .88)); border: 1px solid rgba(196, 167, 255, .34); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); text-decoration: none; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+        .kt-quick svg { display: block; width: 24px !important; height: 24px !important; flex: none; color: var(--c-primary, #ffc107); }
+        .kt-quick:hover { transform: translateY(-2px); border-color: var(--c-primary, #ffc107); box-shadow: 0 0 20px rgba(168, 85, 247, .3), 0 0 14px rgba(245, 179, 1, .12); }
+        .kt-quick:focus-visible { outline: 2px solid var(--c-primary, #ffc107); outline-offset: 2px; }
     </style>
 </x-app-layout>
