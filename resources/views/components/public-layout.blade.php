@@ -103,6 +103,9 @@
             <div class="flex items-center gap-2 text-sm sm:gap-3">
                 <x-language-switcher />
                 @auth
+                    @can('dashboard.view')
+                        <a href="{{ route('admin.dashboard') }}" class="kt-btn-ghost !px-3 !py-1.5 text-sm">{{ __('Admin') }}</a>
+                    @endcan
                     <a href="{{ route('dashboard') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Dashboard') }}</a>
                 @else
                     <a href="{{ route('login') }}" class="kt-btn-ghost inline-flex !px-3 !py-1.5 text-sm">{{ __('Log in') }}</a>
