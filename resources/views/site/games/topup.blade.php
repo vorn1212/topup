@@ -51,7 +51,7 @@
         </div>
 
         <form id="topup-form" method="POST" action="{{ $orderingReady ? ($showWallet ? route('orders.store') : route('checkout.store')) : '#' }}"
-              class="grid gap-5 lg:grid-cols-[230px_1fr] lg:items-start xl:grid-cols-[230px_1fr_300px]"
+              class="kt-topup-grid"
               x-data="{ selected: @js($selectedId), prices: @js($priceMap), raw: @js($rawMap), t: @js($t), submitting: false }"
               x-on:submit="if (submitting || ! confirm((window.playerCheck && window.playerCheck.state === 'invalid' ? t.notFound + ' ' : '') + t.payConfirm.replace(':price', selected ? prices['p' + selected] : ''))) { $event.preventDefault() } else { submitting = true }">
             @csrf
@@ -60,7 +60,7 @@
             <input type="hidden" name="expected_price" x-bind:value="selected ? raw['p' + selected] : ''" />
 
             {{-- Game identification --}}
-            <aside class="kt-side lg:sticky lg:top-20">
+            <aside class="kt-side kt-area-side lg:sticky lg:top-20">
                 <div class="kt-side-game">
                     @if ($game->catalogImageUrl())
                         <img src="{{ $game->catalogImageUrl() }}" alt="" class="kt-side-logo">
@@ -71,9 +71,8 @@
                 </div>
             </aside>
 
-            <div class="space-y-5">
                 {{-- Step 1: player information --}}
-                <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                <div class="kt-area-player rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
                     <h2 class="kt-step mb-4"><span class="kt-step-no">1</span> {{ __('Player information') }}</h2>
 
                     @forelse ($fields as $field)
@@ -135,9 +134,9 @@
                     @endif
                 </div>
 
-                {{-- Step 2: package --}}
-                <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
-                    <h2 class="kt-step mb-4"><span class="kt-step-no">2</span> {{ __('Choose a package') }}</h2>
+                {{-- Step 3: package --}}
+                <div class="kt-area-packs rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                    <h2 class="kt-step mb-4"><span class="kt-step-no">3</span> {{ __('Choose a package') }}</h2>
 
                     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
                         @forelse ($products as $product)
@@ -157,11 +156,10 @@
                     </div>
                     <x-input-error :messages="$errors->get('product_id')" class="mt-2" />
                 </div>
-            </div>
 
-            {{-- Step 3: summary and payment --}}
-            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 lg:col-start-2 xl:col-start-auto xl:sticky xl:top-20">
-                <h2 class="kt-step mb-4"><span class="kt-step-no">3</span> {{ __('Payment') }}</h2>
+            {{-- Step 2: summary and payment (under the player information; its own column on wide screens) --}}
+            <div class="kt-area-pay rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 xl:sticky xl:top-20">
+                <h2 class="kt-step mb-4"><span class="kt-step-no">2</span> {{ __('Payment') }}</h2>
 
                 <div class="flex items-center justify-between text-sm">
                     <span class="text-gray-600">{{ __('Price') }}</span>
@@ -198,6 +196,18 @@
     </div>
 
     <style>
+        /* Step order: game, 1 player information, 2 payment, 3 package. On wide screens payment gets its own right column. */
+        .kt-topup-grid { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "player" "pay" "packs"; }
+        .kt-area-side { grid-area: side; }
+        .kt-area-player { grid-area: player; }
+        .kt-area-pay { grid-area: pay; }
+        .kt-area-packs { grid-area: packs; }
+        @media (min-width: 1024px) {
+            .kt-topup-grid { align-items: start; grid-template-columns: 230px minmax(0, 1fr); grid-template-areas: "side player" "side pay" "side packs"; }
+        }
+        @media (min-width: 1280px) {
+            .kt-topup-grid { grid-template-columns: 230px minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; grid-template-areas: "side player pay" "side packs pay"; }
+        }
         .kt-side { padding: 1rem; border-radius: 1.25rem; background: rgba(36, 16, 79, .72); border: 1px solid rgba(196, 167, 255, .3); }
         .kt-side-game { display: flex; align-items: center; gap: .8rem; }
         @media (min-width: 1024px) { .kt-side-game { flex-direction: column; text-align: center; } }

@@ -148,10 +148,16 @@
     </section>
 
     <style>
-        /* Popular games: 2 per row on phones, 3 on tablets, 4 on PC. Plain CSS so it does not depend on the Tailwind build. */
-        .kt-popular-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+        /* Popular games: 3 per row on phones and tablets, 4 on PC. Plain CSS so it does not depend on the Tailwind build. */
+        .kt-popular-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
         @media (min-width: 640px) { .kt-popular-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
         @media (min-width: 1024px) { .kt-popular-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (max-width: 639.98px) {
+            .kt-popular-grid .kt-game { border-radius: .75rem; }
+            .kt-popular-grid .kt-game-info { padding: .4rem .45rem; }
+            .kt-popular-grid .kt-game-name { font-size: .72rem; }
+            .kt-popular-grid .kt-game-price { margin-top: .1rem; font-size: .62rem; }
+        }
         .kt-hero-artwork { display: block; aspect-ratio: 8 / 3; overflow: hidden; border: 1px solid rgba(213, 0, 255, .65); border-radius: 1.15rem; background: #160027; box-shadow: 0 0 28px rgba(128, 0, 255, .38); }
         .kt-hero-artwork img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
         @media (min-width: 768px) { .kt-hero-artwork { aspect-ratio: 7 / 2; } }
