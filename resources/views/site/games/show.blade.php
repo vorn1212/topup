@@ -34,23 +34,23 @@
                     <a href="{{ route('games.topup', [$game->slug, 'product' => $product->id]) }}"
                        class="group flex items-center justify-between gap-2 rounded-2xl bg-white p-3 text-left text-gray-900 no-underline shadow-sm ring-1 ring-gray-200 transition hover:-translate-y-0.5 hover:ring-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:gap-3 sm:p-4">
                     <div class="min-w-0">
-                        <p class="break-words text-sm font-medium text-gray-900 sm:text-base">{{ $product->name }}</p>
+                        <p class="kt-pkg-name break-words">{{ $product->name }}</p>
                         @if (filled($product->description))
                             <p class="text-xs text-gray-500">{{ $product->description }}</p>
                         @endif
-                        <p class="mt-1 font-semibold text-indigo-600">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
-                        <span class="kt-btn-gold mt-1 !rounded-lg !px-3 !py-1 text-xs">{{ __('Top up') }}</span>
+                        <p class="kt-pkg-price">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
+                        <span class="kt-btn-gold kt-pkg-btn">{{ __('Top up') }}</span>
                     </div>
                     <x-package-icon :url="$product->iconUrl($game)" class="kt-pack-icon" />
                     </a>
                 @else
                     <div class="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 opacity-60 shadow-sm ring-1 ring-gray-200 sm:gap-3 sm:p-4">
                         <div class="min-w-0">
-                            <p class="break-words text-sm font-medium text-gray-900 sm:text-base">{{ $product->name }}</p>
+                            <p class="kt-pkg-name break-words">{{ $product->name }}</p>
                             @if (filled($product->description))
                                 <p class="text-xs text-gray-500">{{ $product->description }}</p>
                             @endif
-                            <p class="mt-1 font-semibold text-indigo-600">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
+                            <p class="kt-pkg-price">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
                             <span class="mt-1 inline-block text-xs text-gray-400">{{ __('Unavailable') }}</span>
                         </div>
                         <x-package-icon :url="$product->iconUrl($game)" class="kt-pack-icon" />
@@ -66,5 +66,14 @@
         /* Package icons: bigger on phones so they are easy to see, full size from tablets up. */
         .kt-pack-icon { width: 3.75rem; height: 3.75rem; flex-shrink: 0; }
         @media (min-width: 640px) { .kt-pack-icon { width: 4.5rem; height: 4.5rem; } }
+
+        /* Package card text: bold yellow name, small white price, compact button. */
+        .kt-pkg-name { font-size: .9rem; font-weight: 800; line-height: 1.3; color: var(--kt-gold-2, #ffd54a) !important; }
+        .kt-pkg-price { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: #fff !important; }
+        .kt-btn-gold.kt-pkg-btn { margin-top: .4rem; padding: .25rem .7rem; border-radius: .5rem; font-size: .7rem; line-height: 1.2; }
+        @media (min-width: 640px) {
+            .kt-pkg-name { font-size: 1rem; }
+            .kt-pkg-price { font-size: .85rem; }
+        }
     </style>
 </x-public-layout>
