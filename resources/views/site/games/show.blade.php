@@ -41,7 +41,7 @@
                         <p class="mt-1 font-semibold text-indigo-600">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
                         <span class="kt-btn-gold mt-1 !rounded-lg !px-3 !py-1 text-xs">{{ __('Top up') }}</span>
                     </div>
-                    <x-package-icon :url="$product->iconUrl($game)" class="h-10 w-10 shrink-0 sm:h-16 sm:w-16" />
+                    <x-package-icon :url="$product->iconUrl($game)" class="kt-pack-icon" />
                     </a>
                 @else
                     <div class="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 opacity-60 shadow-sm ring-1 ring-gray-200 sm:gap-3 sm:p-4">
@@ -53,7 +53,7 @@
                             <p class="mt-1 font-semibold text-indigo-600">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</p>
                             <span class="mt-1 inline-block text-xs text-gray-400">{{ __('Unavailable') }}</span>
                         </div>
-                        <x-package-icon :url="$product->iconUrl($game)" class="h-10 w-10 shrink-0 sm:h-16 sm:w-16" />
+                        <x-package-icon :url="$product->iconUrl($game)" class="kt-pack-icon" />
                     </div>
                 @endif
             @empty
@@ -61,4 +61,10 @@
             @endforelse
         </div>
     </div>
+
+    <style>
+        /* Package icons: bigger on phones so they are easy to see, full size from tablets up. */
+        .kt-pack-icon { width: 3.75rem; height: 3.75rem; flex-shrink: 0; }
+        @media (min-width: 640px) { .kt-pack-icon { width: 4.5rem; height: 4.5rem; } }
+    </style>
 </x-public-layout>
