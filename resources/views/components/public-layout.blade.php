@@ -113,6 +113,13 @@
                             <a href="{{ route('admin.dashboard') }}" class="kt-btn-ghost !px-3 !py-1.5 text-sm">{{ __('Admin') }}</a>
                         @endcan
                         <a href="{{ route('dashboard') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Dashboard') }}</a>
+                        <form method="POST" action="{{ route('logout') }}" class="kt-logout">
+                            @csrf
+                            <button type="submit" class="kt-btn-ghost kt-logout-btn !px-3 !py-1.5 text-sm">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+                                {{ __('Log Out') }}
+                            </button>
+                        </form>
                     @else
                         <a href="{{ route('login') }}" class="kt-btn-ghost inline-flex !px-3 !py-1.5 text-sm">{{ __('Log in') }}</a>
                         <a href="{{ route('register') }}" class="kt-btn-gold !px-3 !py-1.5 text-sm">{{ __('Register') }}</a>
@@ -123,6 +130,9 @@
                 .kt-acct { position: relative; }
                 .kt-acct-panel { display: flex; align-items: center; gap: .75rem; }
                 .kt-acct-toggle { display: none; }
+                .kt-logout { margin: 0; }
+                .kt-logout-btn { cursor: pointer; }
+                .kt-logout-btn:hover { border-color: #f87171 !important; background: rgba(248, 113, 113, .12) !important; color: #fecaca !important; }
                 @media (max-width: 639.98px) {
                     .kt-acct-toggle { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .75rem;
                         color: #f4ecff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(196, 167, 255, .4); }
@@ -132,6 +142,7 @@
                         background: #19052e; border: 1px solid rgba(196, 167, 255, .35); box-shadow: 0 18px 40px rgba(5, 0, 20, .6); }
                     .kt-acct-panel.is-open { display: flex; }
                     .kt-acct-panel > form { justify-content: center; }
+                    .kt-acct-panel .kt-logout-btn { width: 100%; justify-content: center; padding-top: .6rem !important; padding-bottom: .6rem !important; }
                     .kt-acct-panel > a { justify-content: center; text-align: center; padding-top: .6rem !important; padding-bottom: .6rem !important; }
                 }
             </style>
