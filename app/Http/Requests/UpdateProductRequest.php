@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\CatalogStatus;
+use App\Enums\PackageType;
 use App\Services\TopUp\TopUpProviderRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,7 @@ class UpdateProductRequest extends FormRequest
                     ->ignore($this->route('product')?->id),
             ],
             'status' => ['required', Rule::enum(CatalogStatus::class)],
+            'package_type' => ['sometimes', 'required', Rule::enum(PackageType::class)],
             'is_available' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'icon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:min_width=32,min_height=32'],

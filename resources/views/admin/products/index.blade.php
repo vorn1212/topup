@@ -78,7 +78,7 @@
                             @can('pricing.manage')
                                 <th class="p-3 w-8"><input type="checkbox" id="select-all" class="rounded border-gray-300" title="{{ __('Select all on this page') }}"></th>
                             @endcan
-                            <th class="p-3">{{ __('Game') }}</th><th>{{ __('Product') }}</th><th>{{ __('Cost') }}</th><th>{{ __('Selling') }}</th><th>{{ __('Profit') }}</th><th>{{ __('Status') }}</th><th class="p-3 text-right">{{ __('Actions') }}</th>
+                            <th class="p-3">{{ __('Game') }}</th><th>{{ __('Product') }}</th><th class="pe-3">{{ __('Package type') }}</th><th>{{ __('Cost') }}</th><th>{{ __('Selling') }}</th><th>{{ __('Profit') }}</th><th>{{ __('Status') }}</th><th class="p-3 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -95,6 +95,7 @@
                                     <p class="font-medium text-gray-900">{{ $product->name }}</p>
                                     <p class="text-xs text-gray-500">{{ $product->sku }}</p>
                                 </td>
+                                <td class="pe-3 whitespace-nowrap text-gray-600">{{ __($product->package_type->label()) }}</td>
                                 <td>{{ \App\Support\Money::display((string) $product->provider_cost, $product->currency) }}</td>
                                 <td class="font-semibold">{{ \App\Support\Money::display((string) $product->selling_price, $product->currency) }}</td>
                                 <td class="{{ $product->isBelowCost() ? 'text-red-600' : 'text-green-700' }}">
@@ -130,7 +131,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="p-6 text-center text-gray-500">{{ __('No products found.') }}</td></tr>
+                            <tr><td colspan="9" class="p-6 text-center text-gray-500">{{ __('No products found.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

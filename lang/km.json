@@ -882,5 +882,9 @@
     "Reset the name, logo, icon and all colours to the defaults?": "កំណត់ឈ្មោះ ឡូហ្គោ រូបតំណាង និងពណ៌ទាំងអស់ទៅលំនាំដើមវិញមែនទេ?",
     "Reset to defaults": "កំណត់ទៅលំនាំដើមវិញ",
     "Only the super admin can change these settings. Every change is written to the audit log.": "មានតែអ្នកគ្រប់គ្រងជាន់ខ្ពស់ទេដែលអាចប្តូរការកំណត់ទាំងនេះបាន។ ការផ្លាស់ប្តូរនីមួយៗត្រូវបានសរសេរក្នុងកំណត់ហេតុសវនកម្ម។",
-    "Images are saved in :path; if a picture does not show, run :command once.": "រូបភាពត្រូវបានរក្សាទុកក្នុង :path ប្រសិនបើរូបភាពមិនបង្ហាញ សូមដំណើរការ :command ម្តង។"
+    "Images are saved in :path; if a picture does not show, run :command once.": "រូបភាពត្រូវបានរក្សាទុកក្នុង :path ប្រសិនបើរូបភាពមិនបង្ហាញ សូមដំណើរការ :command ម្តង។",
+    "Package type": "ប្រភេទកញ្ចប់",
+    "Special package": "កញ្ចប់ពិសេស",
+    "Other package": "កញ្ចប់ផ្សេងៗ",
+    "Customers see special packages first, in their own group.": "អតិថិជនឃើញកញ្ចប់ពិសេសមុនគេ ក្នុងក្រុមដាច់ដោយឡែក។"
 }

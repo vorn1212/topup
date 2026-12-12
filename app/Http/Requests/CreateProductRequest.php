@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\CatalogStatus;
 use App\Enums\MarkupType;
+use App\Enums\PackageType;
 use App\Services\TopUp\TopUpProviderRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,7 @@ class CreateProductRequest extends FormRequest
                     ->where('game_id', $this->input('game_id')),
             ],
             'status' => ['required', Rule::enum(CatalogStatus::class)],
+            'package_type' => ['sometimes', 'required', Rule::enum(PackageType::class)],
             'is_available' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'provider_cost' => ['required', 'regex:/^\d{1,10}(\.\d{1,4})?$/'],

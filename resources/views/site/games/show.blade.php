@@ -28,8 +28,12 @@
 
         <h2 class="kt-section-title mb-3 mt-8">{{ __('Choose a package') }}</h2>
 
+        @forelse ($packageGroups as $group)
+        @if ($group['label'])
+            <h3 class="kt-pkg-group">{{ __($group['label']) }}</h3>
+        @endif
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
-            @forelse ($products as $product)
+            @foreach ($group['products'] as $product)
                 @if ($product->is_available)
                     <a href="{{ route('games.topup', [$game->slug, 'product' => $product->id]) }}"
                        class="group flex items-center justify-between gap-2 rounded-2xl bg-white p-3 text-left text-gray-900 no-underline shadow-sm ring-1 ring-gray-200 transition hover:-translate-y-0.5 hover:ring-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:gap-3 sm:p-4">
@@ -56,16 +60,20 @@
                         <x-package-icon :url="$product->iconUrl($game)" class="kt-pack-icon" />
                     </div>
                 @endif
-            @empty
-                <p class="col-span-full text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
-            @endforelse
+            @endforeach
         </div>
+        @empty
+            <p class="text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
+        @endforelse
     </div>
 
     <style>
         /* Package icons: bigger on phones so they are easy to see, full size from tablets up. */
         .kt-pack-icon { width: 3.75rem; height: 3.75rem; flex-shrink: 0; }
         @media (min-width: 640px) { .kt-pack-icon { width: 4.5rem; height: 4.5rem; } }
+
+        .kt-pkg-group { margin: 1.5rem 0 .65rem; font-size: 1rem; font-weight: 700; color: #f4ecff; }
+        .kt-section-title + .kt-pkg-group { margin-top: 0; }
 
         /* Package card text: bold yellow name, small white price, compact button. */
         .kt-pkg-name { font-size: .9rem; font-weight: 800; line-height: 1.3; color: var(--kt-gold-2, #ffd54a) !important; }

@@ -138,8 +138,12 @@
                 <div class="kt-area-packs rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
                     <h2 class="kt-step mb-4"><span class="kt-step-no">3</span> {{ __('Choose a package') }}</h2>
 
+                    @forelse ($packageGroups as $group)
+                    @if ($group['label'])
+                        <h3 class="kt-pkg-group">{{ __($group['label']) }}</h3>
+                    @endif
                     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        @forelse ($products as $product)
+                        @foreach ($group['products'] as $product)
                             <label class="kt-pack {{ $product->is_available ? 'cursor-pointer' : 'cursor-not-allowed opacity-50' }}"
                                    :class="selected == {{ $product->id }} ? 'is-selected' : ''">
                                 <input type="radio" name="product_id" value="{{ $product->id }}" x-model="selected" required
@@ -150,10 +154,11 @@
                                     {{ $product->is_available ? \App\Support\Money::display((string) $product->selling_price, $product->currency) : __('Unavailable') }}
                                 </span>
                             </label>
-                        @empty
-                            <p class="col-span-full text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
-                        @endforelse
+                        @endforeach
                     </div>
+                    @empty
+                        <p class="text-sm text-gray-500">{{ __('Packages are coming soon.') }}</p>
+                    @endforelse
                     <x-input-error :messages="$errors->get('product_id')" class="mt-2" />
                 </div>
 
@@ -234,6 +239,8 @@
         @keyframes kt-player-magic-glow { 0%, 100% { box-shadow: 0 0 16px rgba(147, 51, 234, .18), inset 0 1px rgba(255, 255, 255, .06); } 50% { box-shadow: 0 0 24px rgba(192, 132, 252, .34), inset 0 1px rgba(255, 255, 255, .1); } }
         @keyframes kt-player-magic-drift { from { transform: translate3d(-2%, -1%, 0) rotate(-3deg); } to { transform: translate3d(2%, 1%, 0) rotate(3deg); } }
         @media (prefers-reduced-motion: reduce) { .kt-field-note, .kt-field-note::before, .kt-field-note::after, .kt-player-result-card, .kt-player-result-card::before, .kt-player-result-card::after { animation: none !important; } }
+        .kt-pkg-group { margin: 1.5rem 0 .65rem; font-size: .95rem; font-weight: 700; color: #f4ecff; }
+        .kt-step + .kt-pkg-group { margin-top: 0; }
         .kt-step { display: flex; align-items: center; gap: .6rem; font-weight: 800; color: #f4ecff; }
         .kt-step-no { width: 1.8rem; height: 1.8rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; font-size: .85rem; font-weight: 900;
             color: var(--c-primary-ink, #1a0a00); background: linear-gradient(180deg, color-mix(in srgb, var(--c-primary, #f5b301) 65%, #fff), var(--c-primary, #f5b301)); }

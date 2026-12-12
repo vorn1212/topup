@@ -152,9 +152,13 @@ class BannerSliderTest extends TestCase
         $this->assertSame([], app(SiteSettings::class)->slides());
     }
 
-    public function test_game_lists_use_two_columns_on_phones_and_three_on_pc(): void
+    public function test_game_lists_use_their_phone_and_pc_column_counts(): void
     {
-        $this->get('/')->assertOk()->assertSee('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5', false);
+        // Home: 3 per row on phones, 4 on PC. All games: 2 on phones, 4 on PC.
+        $this->get('/')->assertOk()
+            ->assertSee('<div class="kt-popular-grid">', false)
+            ->assertSee('.kt-popular-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));', false)
+            ->assertSee('@media (min-width: 1024px) { .kt-popular-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }', false);
         $this->get(route('games.index'))->assertOk()->assertSee('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4', false);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\CatalogStatus;
 use App\Enums\MarkupType;
+use App\Enums\PackageType;
 use App\Exceptions\PriceBelowCostException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateProductRequest;
@@ -74,6 +75,7 @@ class ProductController extends Controller
                     'name' => $data['name'],
                     'description' => $data['description'] ?? null,
                     'status' => $data['status'],
+                    'package_type' => $data['package_type'] ?? PackageType::guess($data['name']),
                     'sort_order' => (int) ($data['sort_order'] ?? 0),
                 ]);
                 $product->game_id = $game->id;
@@ -132,6 +134,7 @@ class ProductController extends Controller
         $old = [
             'name' => $product->name,
             'status' => $product->status->value,
+            'package_type' => $product->package_type->value,
             'is_available' => $product->is_available,
             'provider_offer_id' => $product->provider_offer_id,
         ];
@@ -140,6 +143,7 @@ class ProductController extends Controller
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
             'status' => $data['status'],
+            'package_type' => $data['package_type'] ?? $product->package_type,
             'sort_order' => (int) ($data['sort_order'] ?? 0),
         ]);
         $product->provider_offer_id = filled($data['provider_offer_id'] ?? null) ? $data['provider_offer_id'] : null;
@@ -180,6 +184,7 @@ class ProductController extends Controller
         $audit->log('product.updated', $product, $old, [
             'name' => $product->name,
             'status' => $product->status->value,
+            'package_type' => $product->package_type->value,
             'is_available' => $product->is_available,
             'provider_offer_id' => $product->provider_offer_id,
         ]);

@@ -3,6 +3,7 @@
 namespace App\Services\TopUp;
 
 use App\Enums\MarkupType;
+use App\Enums\PackageType;
 use App\Exceptions\PriceBelowCostException;
 use App\Models\Game;
 use App\Models\GameField;
@@ -131,6 +132,7 @@ class ProviderImportService
                     $product = new Product([
                         'name' => $offer->name,
                         'status' => $active ? 'active' : 'inactive',
+                        'package_type' => PackageType::guess($offer->name),
                         'sort_order' => $position,
                     ]);
                     $product->game_id = $game->id;

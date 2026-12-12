@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\PackageType;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Services\Wallet\WalletService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 use Illuminate\Support\Str;
@@ -39,7 +41,7 @@ class GameController extends Controller
 
         return view('site.games.show', [
             'game' => $game,
-            'products' => $game->products,
+            'packageGroups' => $this->packageGroups($game->products),
         ]);
     }
 
@@ -61,6 +63,7 @@ class GameController extends Controller
         return view('site.games.topup', [
             'game' => $game,
             'products' => $products,
+            'packageGroups' => $this->packageGroups($products),
             'fields' => $game->fields,
             'selectedId' => $selected?->id,
             'user' => $user,
@@ -71,6 +74,24 @@ class GameController extends Controller
             // One token per page view: a double click or the back button cannot charge twice.
             'requestToken' => (string) Str::uuid(),
         ]);
+    }
+
+    /**
+     * Special packages first, then the others. The label is null when the game has only one kind,
+     * because a single heading would say nothing.
+     *
+     * @return list<array{label:?string,products:Collection}>
+     */
+    private function packageGroups(Collection $products): array
+    {
+        [$special, $other] = $products->partition(fn ($p) => $p->package_type === PackageType::Special);
+        $both = $special->isNotEmpty() && $other->isNotEmpty();
+
+        return collect([[PackageType::Special, $special], [PackageType::Other, $other]])
+            ->filter(fn ($group) => $group[1]->isNotEmpty())
+            ->map(fn ($group) => ['label' => $both ? $group[0]->label() : null, 'products' => $group[1]])
+            ->values()
+            ->all();
     }
 
     private function activeGame(string $slug): Game

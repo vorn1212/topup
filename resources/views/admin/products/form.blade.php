@@ -113,7 +113,17 @@
                     <x-input-error :messages="$errors->get('description')" class="mt-1" />
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="package_type">{{ __('Package type') }}</label>
+                        <select id="package_type" name="package_type" class="{{ $input }}">
+                            @foreach (\App\Enums\PackageType::cases() as $case)
+                                <option value="{{ $case->value }}" @selected(old('package_type', $product?->package_type?->value ?? 'other') === $case->value)>{{ __($case->label()) }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">{{ __('Customers see special packages first, in their own group.') }}</p>
+                        <x-input-error :messages="$errors->get('package_type')" class="mt-1" />
+                    </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700" for="status">{{ __('Status') }}</label>
                         <select id="status" name="status" class="{{ $input }}">

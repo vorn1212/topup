@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CatalogStatus;
 use App\Enums\MarkupType;
+use App\Enums\PackageType;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,7 +20,12 @@ class Product extends Model
         'name',
         'description',
         'status',
+        'package_type',
         'sort_order',
+    ];
+
+    protected $attributes = [
+        'package_type' => 'other',
     ];
 
     protected function casts(): array
@@ -31,6 +37,7 @@ class Product extends Model
             'selling_price' => 'decimal:4',
             'loss_approved_cost' => 'decimal:4',
             'status' => CatalogStatus::class,
+            'package_type' => PackageType::class,
             'is_available' => 'boolean',
             'sort_order' => 'integer',
             'provider_data' => 'array',
