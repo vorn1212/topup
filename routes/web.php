@@ -6,6 +6,7 @@ use App\Http\Controllers\Site\GameController as SiteGameController;
 use App\Http\Controllers\Site\CheckoutController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\PlayerValidationController;
+use App\Http\Controllers\Site\PromoCodeController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\User\DepositController;
@@ -58,6 +59,11 @@ Route::middleware(SetLocale::class)->group(function () {
         ->where('slug', '[a-z0-9\-]+')
         ->middleware('throttle:20,1')
         ->name('games.validate-player');
+    // Promo code preview. Throttled so codes cannot be guessed quickly.
+    Route::post('/games/{slug}/promo-code', PromoCodeController::class)
+        ->where('slug', '[a-z0-9\-]+')
+        ->middleware('throttle:10,1')
+        ->name('games.promo-code');
 
     // ---- Signed-in area ----
     Route::middleware('auth')->group(function () {

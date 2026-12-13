@@ -28,6 +28,9 @@
         'status' => __('Status'),
         'found' => __('✓ Player found'),
         'region' => __('Region'),
+        'promoPackage' => __('This promo code does not work with this package.'),
+        'promoError' => __('Could not check the code. Please try again.'),
+        'promoWait' => __('Too many tries. Please wait a minute and try again.'),
     ];
 @endphp
 
@@ -52,12 +55,14 @@
 
         <form id="topup-form" method="POST" action="{{ $orderingReady ? ($showWallet ? route('orders.store') : route('checkout.store')) : '#' }}"
               class="kt-topup-grid"
-              x-data="{ selected: @js($selectedId), prices: @js($priceMap), raw: @js($rawMap), t: @js($t), submitting: false }"
-              x-on:submit="if (submitting || ! confirm((window.playerCheck && window.playerCheck.state === 'invalid' ? t.notFound + ' ' : '') + t.payConfirm.replace(':price', selected ? prices['p' + selected] : ''))) { $event.preventDefault() } else { submitting = true }">
+              x-data="{ selected: @js($selectedId), prices: @js($priceMap), raw: @js($rawMap), t: @js($t), submitting: false, ...ktPromo(@js(route('games.promo-code', $game->slug)), @js(is_string(old('promo_code')) ? old('promo_code') : '')) }"
+              x-init="if (promoInput) applyPromo()"
+              x-on:submit="if (promoInput.trim() && ! promo) { $event.preventDefault(); applyPromo() } else if (submitting || ! confirm((window.playerCheck && window.playerCheck.state === 'invalid' ? t.notFound + ' ' : '') + t.payConfirm.replace(':price', selected ? finalPrice() : ''))) { $event.preventDefault() } else { submitting = true }">
             @csrf
             <input type="hidden" name="game" value="{{ $game->slug }}" />
             <input type="hidden" name="request_token" value="{{ $requestToken }}" />
-            <input type="hidden" name="expected_price" x-bind:value="selected ? raw['p' + selected] : ''" />
+            <input type="hidden" name="expected_price" x-bind:value="selected ? (quote() ? quote().raw : raw['p' + selected]) : ''" />
+            <input type="hidden" name="promo_code" x-bind:value="quote() ? promo.code : ''" />
 
             {{-- Game identification --}}
             <aside class="kt-side kt-area-side lg:sticky lg:top-20">
@@ -168,7 +173,25 @@
 
                 <div class="flex items-center justify-between text-sm">
                     <span class="text-gray-600">{{ __('Price') }}</span>
-                    <span class="text-2xl font-extrabold text-indigo-600" x-text="selected ? prices['p' + selected] : '—'"></span>
+                    <span class="text-2xl font-extrabold text-indigo-600" x-text="selected ? finalPrice() : '—'"></span>
+                </div>
+                <div class="mt-1 flex items-center justify-between text-sm" x-show="quote()" style="display: none">
+                    <span class="text-gray-600">{{ __('Discount') }}</span>
+                    <span><s class="text-gray-500" x-text="prices['p' + selected]"></s> <strong class="kt-promo-ok" x-text="quote() ? '−' + quote().discount : ''"></strong></span>
+                </div>
+
+                <div class="kt-promo">
+                    <label for="promo_input" class="text-sm text-gray-600">{{ __('Promo code') }}</label>
+                    <div class="kt-promo-row">
+                        <input id="promo_input" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                               placeholder="{{ __('Enter code') }}" class="rounded-md border-gray-300 text-sm shadow-sm"
+                               x-model="promoInput" x-bind:readonly="!! promo" x-on:input="promoError = ''" x-on:keydown.enter.prevent="promo || applyPromo()" />
+                        <button type="button" class="kt-btn-ghost" x-show="! promo" x-bind:disabled="promoBusy || ! promoInput.trim()" x-on:click="applyPromo()">{{ __('Apply') }}</button>
+                        <button type="button" class="kt-btn-ghost" x-show="promo" style="display: none" x-on:click="promo = null; promoInput = ''">{{ __('Remove') }}</button>
+                    </div>
+                    <p class="kt-promo-note kt-promo-bad" role="alert" x-show="promoError" x-text="promoError" style="display: none"></p>
+                    <p class="kt-promo-note kt-promo-ok" x-show="promo && (quote() || ! selected)" style="display: none">✓ {{ __('Promo code applied') }}</p>
+                    <p class="kt-promo-note kt-promo-bad" x-show="promo && selected && ! quote()" x-text="t.promoPackage" style="display: none"></p>
                 </div>
 
                 @if ($user)
@@ -200,7 +223,49 @@
         </form>
     </div>
 
+    <script>
+        // Promo code box. The answer holds the new price of every package, so switching packages asks nothing
+        // again. The server works out the real price once more when the order is placed.
+        function ktPromo(url, input) {
+            return {
+                promoInput: input, promo: null, promoError: '', promoBusy: false,
+                quote() { return (this.promo && this.selected && this.promo.prices['p' + this.selected]) || null; },
+                finalPrice() { var q = this.quote(); return q ? q.price : this.prices['p' + this.selected]; },
+                applyPromo() {
+                    var self = this;
+                    if (self.promoBusy || ! self.promoInput.trim()) return;
+                    self.promoBusy = true;
+                    self.promoError = '';
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'Accept': 'application/json', 'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ code: self.promoInput.trim() }),
+                        credentials: 'same-origin'
+                    }).then(function (r) {
+                        return r.json().then(function (json) {
+                            if (r.ok) { self.promo = json; self.promoInput = json.code; }
+                            else { self.promoError = r.status === 422 ? json.message : (r.status === 429 ? self.t.promoWait : self.t.promoError); }
+                        });
+                    }).catch(function () { self.promoError = self.t.promoError; })
+                        .finally(function () { self.promoBusy = false; });
+                }
+            };
+        }
+    </script>
+
     <style>
+        .kt-promo { margin-top: .9rem; }
+        .kt-promo-row { display: flex; gap: .5rem; margin-top: .3rem; }
+        .kt-promo-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+        .kt-promo-row input::placeholder { text-transform: none; }
+        .kt-promo-row button { padding: .4rem .9rem; font-size: .85rem; cursor: pointer; }
+        .kt-promo-row button:disabled { opacity: .5; cursor: default; }
+        .kt-promo-note { margin-top: .35rem; font-size: .8rem; }
+        .kt-promo-ok { color: #4ade80; }
+        .kt-promo-bad { color: #fca5a5; }
         /* Step order: game, 1 player information, 2 payment, 3 package. On wide screens payment gets its own right column. */
         .kt-topup-grid { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "player" "pay" "packs"; }
         .kt-area-side { grid-area: side; }

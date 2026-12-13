@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Contracts\TopUpProvider;
 use App\Enums\CatalogStatus;
 use App\Enums\DepositStatus;
+use App\Exceptions\OrderRejectedException;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Models\GameField;
@@ -14,6 +15,7 @@ use App\Models\WalletDeposit;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Payment\BakongPaymentService;
 use App\Services\Payment\DepositService;
+use App\Services\Pricing\PromoCodeService;
 use App\Services\TopUp\PlayerFields;
 use App\Services\TopUp\ProviderBalanceMonitor;
 use App\Support\ApiResponse;
@@ -22,6 +24,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /** Top up without an account: enter the player details, scan the QR, the top-up starts after payment. */
@@ -32,13 +36,14 @@ class CheckoutController extends Controller
     /** Open payment pages one network address may have at the same time. */
     private const MAX_OPEN_PER_IP = 3;
 
-    public function store(Request $request, CheckoutService $checkout, TopUpProvider $provider): RedirectResponse
+    public function store(Request $request, CheckoutService $checkout, TopUpProvider $provider, PromoCodeService $promos): RedirectResponse
     {
         $data = $request->validate([
             'game' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9\-]+$/'],
             'product_id' => ['required', 'integer', 'min:1'],
             'fields' => ['nullable', 'array'],
             'expected_price' => ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/'],
+            'promo_code' => ['nullable', 'string', 'max:32'],
         ]);
 
         $user = $request->user();
@@ -87,6 +92,16 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', 'This package is temporarily unavailable. Please try again later.');
         }
 
+        $code = $data['promo_code'] ?? null;
+
+        if (filled($code)) {
+            try {
+                $price = $promos->quoteFor($code, $user, $product)['price'];
+            } catch (OrderRejectedException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        }
+
         if (filled($data['expected_price'] ?? null) && Money::cmp($data['expected_price'], $price) !== 0) {
             return back()->withInput()->with(
                 'error',
@@ -98,7 +113,20 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', 'Too many payments are open from your network. Please finish them or wait for them to expire.');
         }
 
-        $deposit = $checkout->start($user, $game, $product, $fields, $request->ip());
+        if (filled($code)) {
+            // One at a time per code: the open payment holds its use before the next customer is checked.
+            try {
+                $deposit = Cache::lock('promo-checkout:'.strtoupper(trim($code)), 10)->block(5, fn () => $checkout->start(
+                    $user, $game, $product, $fields, $request->ip(), $promos->quoteFor($code, $user, $product)
+                ));
+            } catch (LockTimeoutException) {
+                return back()->withInput()->with('error', 'Please try again in a moment.');
+            } catch (OrderRejectedException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        } else {
+            $deposit = $checkout->start($user, $game, $product, $fields, $request->ip());
+        }
 
         return redirect()->route('checkout.show', [$deposit->deposit_number, $deposit->metadata['checkout']['token']]);
     }
@@ -116,6 +144,7 @@ class CheckoutController extends Controller
             'summary' => [
                 'game' => $c['game_name'] ?? '',
                 'package' => $c['product_name'] ?? '',
+                'promo' => $c['promo'] ?? null,
                 'fields' => collect((array) ($c['fields'] ?? []))
                     ->mapWithKeys(fn ($value, $name) => [__($labels[$name] ?? $name) => $value])
                     ->all(),

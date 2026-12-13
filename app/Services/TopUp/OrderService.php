@@ -14,7 +14,9 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProviderOrder;
 use App\Models\User;
+use App\Models\PromoCode;
 use App\Services\AuditService;
+use App\Services\Pricing\PromoCodeService;
 use App\Services\Wallet\WalletService;
 use App\Support\Money;
 use App\Support\NumberGenerator;
@@ -29,6 +31,7 @@ class OrderService
         private readonly WalletService $wallets,
         private readonly AuditService $audit,
         private readonly TopUpProviderRegistry $providers,
+        private readonly PromoCodeService $promos,
     ) {
     }
 
@@ -38,6 +41,9 @@ class OrderService
      * (under its row lock, funds checked after the lock), create the provider order.
      *
      * @param  array<string,mixed>  $fieldsInput  player fields as sent by the browser
+     * @param  string|null  $promoCode  a code the customer typed: checked here, with its row locked
+     * @param  array{id:int,code:string,discount:string}|null  $paidPromo  the discount of a QR payment that is
+     *         already paid (from our own checkout record). It is honoured as it was, even if the code ended since.
      *
      * @throws OrderRejectedException  a reason that is safe to show to the customer
      * @throws PriceChangedException   the displayed price is no longer the real price
@@ -52,6 +58,8 @@ class OrderService
         ?string $requestToken = null,
         ?string $expectedPrice = null,
         ?string $ip = null,
+        ?string $promoCode = null,
+        ?array $paidPromo = null,
     ): Order {
         if (! $user->canTransact()) {
             throw new OrderRejectedException('Your account cannot place orders. Please contact support.');
@@ -85,7 +93,7 @@ class OrderService
         $fields = PlayerFields::clean($game, $validator->validated());
 
         try {
-            $order = DB::transaction(function () use ($user, $game, $productId, $fields, $requestToken, $expectedPrice, $ip) {
+            $order = DB::transaction(function () use ($user, $game, $productId, $fields, $requestToken, $expectedPrice, $ip, $promoCode, $paidPromo) {
                 $product = Product::query()
                     ->whereKey($productId)
                     ->where('game_id', $game->id)
@@ -108,6 +116,17 @@ class OrderService
                     throw new OrderRejectedException('This package is temporarily unavailable.');
                 }
 
+                // selling_price on the order is what the customer pays, so refunds and reports stay right.
+                $promo = $paidPromo ?? (filled($promoCode)
+                    ? $this->promos->quoteFor($promoCode, $user, $product, lock: true)
+                    : null);
+                $discount = Money::normalize((string) ($promo['discount'] ?? '0'));
+                $price = Money::sub($price, $discount);
+
+                if (Money::cmp($price, '0') <= 0) {
+                    throw new OrderRejectedException('This package is temporarily unavailable.');
+                }
+
                 if ($expectedPrice !== null
                     && (! preg_match('/^\d{1,14}(\.\d{1,4})?$/', $expectedPrice) || Money::cmp($expectedPrice, $price) !== 0)) {
                     throw new PriceChangedException($price);
@@ -125,6 +144,10 @@ class OrderService
                     'provider_cost' => $cost,
                     'selling_price' => $price,
                     'profit' => Money::sub($price, $cost),
+                    'discount_amount' => $discount,
+                    // A code deleted after a QR was paid leaves only its name on the order.
+                    'promo_code_id' => $promo ? PromoCode::query()->whereKey($promo['id'])->value('id') : null,
+                    'promo_code' => $promo['code'] ?? null,
                     'currency' => $product->currency,
                     'request_token' => $requestToken,
                     'status' => OrderStatus::Pending,
@@ -160,7 +183,7 @@ class OrderService
                     'order_number' => $order->order_number,
                     'amount' => $price,
                     'product_id' => $product->id,
-                ], $user);
+                ] + ($promo ? ['promo_code' => $promo['code'], 'discount' => $discount] : []), $user);
 
                 return $order;
             }, 3);

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\HealthController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PriceController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SiteSettingsController;
@@ -51,6 +52,9 @@ Route::middleware('can:pricing.manage')->group(function () {
 
     Route::post('products/bulk-price/preview', [BulkPriceController::class, 'preview'])->name('products.bulk.preview');
     Route::post('products/bulk-price/apply', [BulkPriceController::class, 'apply'])->name('products.bulk.apply');
+
+    Route::resource('promo-codes', PromoCodeController::class)->except(['show'])->parameters(['promo-codes' => 'promoCode']);
+    Route::patch('promo-codes/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promo-codes.toggle');
 });
 
 Route::middleware('can:provider.manage')->group(function () {

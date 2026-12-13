@@ -22,6 +22,7 @@ class CreateOrderRequest extends FormRequest
             // and a wrong expected price as "the price changed", with a visible message.
             'request_token' => ['nullable', 'string', 'max:64'],
             'expected_price' => ['nullable', 'string', 'max:30'],
+            'promo_code' => ['nullable', 'string', 'max:32'],
         ];
     }
 

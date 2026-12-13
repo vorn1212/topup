@@ -46,6 +46,9 @@
                 <dl class="divide-y text-sm">
                     <div class="flex justify-between py-2"><dt class="text-gray-500">{{ __('Game') }}</dt><dd class="text-gray-900">{{ $order->game_name }}</dd></div>
                     <div class="flex justify-between py-2"><dt class="text-gray-500">{{ __('Package') }}</dt><dd class="text-gray-900">{{ $order->product_name }}</dd></div>
+                    @if ($order->promo_code)
+                        <div class="flex justify-between py-2"><dt class="text-gray-500">{{ __('Promo code') }} {{ $order->promo_code }}</dt><dd class="text-green-600">−{{ $money((string) $order->discount_amount) }}</dd></div>
+                    @endif
                     <div class="flex justify-between py-2"><dt class="text-gray-500">{{ __('Amount') }}</dt><dd class="font-semibold text-gray-900">{{ $money((string) $order->selling_price) }}</dd></div>
 
                     @foreach ((array) $order->player_fields as $key => $value)

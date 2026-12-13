@@ -38,6 +38,9 @@
                     <div><p class="text-gray-500">{{ __('Game') }}</p><p class="font-medium">{{ $order->game_name }}</p></div>
                     <div><p class="text-gray-500">{{ __('Package') }}</p><p class="font-medium">{{ $order->product_name }}</p></div>
                     <div><p class="text-gray-500">{{ __('Customer paid') }}</p><p class="font-medium">{{ \App\Support\Money::display((string) $order->selling_price, $order->currency) }}</p></div>
+                    @if ($order->promo_code)
+                        <div><p class="text-gray-500">{{ __('Promo code') }}</p><p class="font-medium">{{ $order->promo_code }} (−{{ \App\Support\Money::display((string) $order->discount_amount, $order->currency) }})</p></div>
+                    @endif
                     <div><p class="text-gray-500">{{ __('Our cost / profit') }}</p><p class="font-medium">{{ \App\Support\Money::display((string) $order->provider_cost, $order->currency) }} / {{ \App\Support\Money::display((string) $order->profit, $order->currency) }}</p></div>
                 </div>
 

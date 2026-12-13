@@ -35,6 +35,7 @@ class OrderController extends Controller
                 $request->validated('request_token'),
                 $request->validated('expected_price'),
                 $request->ip(),
+                $request->validated('promo_code'),
             );
         } catch (PriceChangedException $e) {
             return back()->withInput()->with(

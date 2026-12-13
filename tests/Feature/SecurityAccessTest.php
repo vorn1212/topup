@@ -22,7 +22,7 @@ class SecurityAccessTest extends TestCase
     use MakesCatalog, MakesOrders, RefreshDatabase;
 
     /** Mutating routes that a signed-out visitor is meant to reach. */
-    private const PUBLIC_POSTS = ['login', 'register', 'forgot-password', 'reset-password', 'checkout', 'pay/{depositNumber}/{token}/simulate', 'games/{slug}/validate-player', 'locale'];
+    private const PUBLIC_POSTS = ['login', 'register', 'forgot-password', 'reset-password', 'checkout', 'pay/{depositNumber}/{token}/simulate', 'games/{slug}/validate-player', 'games/{slug}/promo-code', 'locale'];
 
     protected function setUp(): void
     {
@@ -135,7 +135,7 @@ class SecurityAccessTest extends TestCase
         $names = [
             'orders.store', 'orders.status',
             'wallet.deposit.store', 'wallet.deposit.status', 'wallet.deposit.qr',
-            'games.validate-player', 'notifications.read-all',
+            'games.validate-player', 'games.promo-code', 'notifications.read-all',
             'locale.update',
             'admin.reports.export',
             'admin.users.status', 'admin.users.freeze', 'admin.users.role', 'admin.users.adjust',

@@ -19,6 +19,7 @@ class Order extends Model
             'provider_cost' => 'decimal:4',
             'selling_price' => 'decimal:4',
             'profit' => 'decimal:4',
+            'discount_amount' => 'decimal:4',
             'status' => OrderStatus::class,
             'completed_at' => 'datetime',
         ];

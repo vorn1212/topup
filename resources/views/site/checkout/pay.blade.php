@@ -11,6 +11,9 @@
             <div class="mb-4 rounded-md bg-gray-50 p-3 text-left text-sm text-gray-700">
                 <div class="flex justify-between gap-3"><span>{{ __('Game') }}</span><strong class="text-right">{{ $summary['game'] }}</strong></div>
                 <div class="flex justify-between gap-3"><span>{{ __('Package') }}</span><strong class="text-right">{{ $summary['package'] }}</strong></div>
+                @if ($summary['promo'])
+                    <div class="flex justify-between gap-3"><span>{{ __('Promo code') }} {{ $summary['promo']['code'] }}</span><strong class="text-right">−{{ \App\Support\Money::display((string) $summary['promo']['discount'], $deposit->currency) }}</strong></div>
+                @endif
                 @foreach ($summary['fields'] as $label => $value)
                     <div class="flex justify-between gap-3"><span>{{ $label }}</span><strong class="break-all text-right">{{ $value }}</strong></div>
                 @endforeach
