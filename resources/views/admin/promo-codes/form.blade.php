@@ -49,8 +49,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="{{ $label }}" for="game_id">{{ __('Game') }}</label>
-                        <select id="game_id" name="game_id" class="{{ $input }}">
-                            <option value="">{{ __('All games') }}</option>
+                        <select id="game_id" name="game_id" required class="{{ $input }}">
+                            <option value="">{{ __('Choose a game') }}</option>
                             @foreach ($games as $game)
                                 <option value="{{ $game->id }}" @selected((int) old('game_id', $promo?->game_id) === $game->id)>{{ $game->name }}</option>
                             @endforeach
@@ -70,7 +70,7 @@
                     <div>
                         <label class="{{ $label }}" for="max_uses_per_user">{{ __('Uses per customer') }} <span class="text-gray-400">{{ __('(blank = no limit)') }}</span></label>
                         <input id="max_uses_per_user" name="max_uses_per_user" type="number" min="1" class="{{ $input }}" value="{{ old('max_uses_per_user', $promo ? $promo->max_uses_per_user : 1) }}" />
-                        <p class="mt-1 text-xs text-gray-500">{{ __('With a limit, customers must log in to use the code. Leave it blank to let visitors use it too.') }}</p>
+                        <p class="mt-1 text-xs text-gray-500">{{ __('Checked by in-game ID, also for visitors who are not logged in. For logged-in customers the account is checked too.') }}</p>
                         <x-input-error :messages="$errors->get('max_uses_per_user')" class="mt-1" />
                     </div>
                     <div>

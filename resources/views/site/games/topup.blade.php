@@ -57,6 +57,7 @@
               class="kt-topup-grid"
               x-data="{ selected: @js($selectedId), prices: @js($priceMap), raw: @js($rawMap), t: @js($t), submitting: false, ...ktPromo(@js(route('games.promo-code', $game->slug)), @js(is_string(old('promo_code')) ? old('promo_code') : '')) }"
               x-init="if (promoInput) applyPromo()"
+              x-on:change="if (promo && $event.target.name && $event.target.name.startsWith('fields[')) applyPromo()"
               x-on:submit="if (promoInput.trim() && ! promo) { $event.preventDefault(); applyPromo() } else if (submitting || ! confirm((window.playerCheck && window.playerCheck.state === 'invalid' ? t.notFound + ' ' : '') + t.payConfirm.replace(':price', selected ? finalPrice() : ''))) { $event.preventDefault() } else { submitting = true }">
             @csrf
             <input type="hidden" name="game" value="{{ $game->slug }}" />
@@ -236,20 +237,25 @@
                     if (self.promoBusy || ! self.promoInput.trim()) return;
                     self.promoBusy = true;
                     self.promoError = '';
+                    // The in-game ID decides whether the code may still be used.
+                    var fields = {};
+                    document.querySelectorAll('#topup-form [name^="fields["]').forEach(function (el) {
+                        if (el.value.trim()) fields[el.name.slice(7, -1)] = el.value.trim();
+                    });
                     fetch(url, {
                         method: 'POST',
                         headers: {
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                             'Accept': 'application/json', 'Content-Type': 'application/json'
                         },
-                        body: JSON.stringify({ code: self.promoInput.trim() }),
+                        body: JSON.stringify({ code: self.promoInput.trim(), fields: fields }),
                         credentials: 'same-origin'
                     }).then(function (r) {
                         return r.json().then(function (json) {
                             if (r.ok) { self.promo = json; self.promoInput = json.code; }
-                            else { self.promoError = r.status === 422 ? json.message : (r.status === 429 ? self.t.promoWait : self.t.promoError); }
+                            else { self.promo = null; self.promoError = r.status === 422 ? json.message : (r.status === 429 ? self.t.promoWait : self.t.promoError); }
                         });
-                    }).catch(function () { self.promoError = self.t.promoError; })
+                    }).catch(function () { self.promo = null; self.promoError = self.t.promoError; })
                         .finally(function () { self.promoBusy = false; });
                 }
             };

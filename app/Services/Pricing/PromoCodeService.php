@@ -21,9 +21,13 @@ class PromoCodeService
      * The code, when this customer may use it now. With $lock it must run inside a transaction: the code's
      * row is locked, so two orders at the same moment cannot both take the last use.
      *
+     * A limit per customer counts by in-game ID for everybody, and by account too for a signed-in customer.
+     *
+     * @param  string|null  $player  the in-game ID, from PlayerFields::identity()
+     *
      * @throws OrderRejectedException with a reason that is safe to show
      */
-    public function usable(string $code, ?User $user, bool $lock = false): PromoCode
+    public function usable(string $code, ?User $user, ?string $player, bool $lock = false): PromoCode
     {
         $promo = PromoCode::query()
             ->where('code', strtoupper(trim($code)))
@@ -38,17 +42,29 @@ class PromoCodeService
             throw new OrderRejectedException('This promo code has expired.');
         }
 
-        if ($promo->max_uses !== null && $this->uses($promo) >= $promo->max_uses) {
+        if ($promo->max_uses !== null && $promo->usedOrders()->count() + $this->held($promo) >= $promo->max_uses) {
             throw new OrderRejectedException('This promo code has been fully used.');
         }
 
         if ($promo->max_uses_per_user !== null) {
-            // A visitor gets a new hidden account per payment, so a limit per customer needs a real account.
-            if ($user === null) {
-                throw new OrderRejectedException('Please log in to use this promo code.');
+            if ($user === null && $player === null) {
+                throw new OrderRejectedException('Please enter your in-game ID first, then apply the code.');
             }
 
-            if ($this->uses($promo, $user) >= $promo->max_uses_per_user) {
+            if ($player !== null) {
+                $used = $promo->usedOrders()->where('promo_player', $player)->count();
+
+                if ($used >= $promo->max_uses_per_user) {
+                    throw new OrderRejectedException('This promo code was already used for this in-game ID.');
+                }
+
+                if ($used + $this->held($promo, player: $player) >= $promo->max_uses_per_user) {
+                    throw new OrderRejectedException('A payment with this promo code is already open for this in-game ID. Finish it, or wait a few minutes and try again.');
+                }
+            }
+
+            if ($user !== null
+                && $promo->usedOrders()->where('user_id', $user->id)->count() + $this->held($promo, $user) >= $promo->max_uses_per_user) {
                 throw new OrderRejectedException('You have already used this promo code.');
             }
         }
@@ -66,7 +82,8 @@ class PromoCodeService
     {
         $price = Money::normalize((string) $product->selling_price);
 
-        if (($promo->game_id !== null && $promo->game_id !== $product->game_id)
+        // Every code belongs to one game. An old code without a game works nowhere until one is chosen.
+        if ($promo->game_id !== $product->game_id
             || ($promo->min_price !== null && Money::cmp($price, (string) $promo->min_price) < 0)) {
             return null;
         }
@@ -95,32 +112,30 @@ class PromoCodeService
     }
 
     /**
-     * @return array{id:int,code:string,discount:string,price:string}
+     * @return array{id:int,code:string,discount:string,price:string,player:?string}
      *
      * @throws OrderRejectedException
      */
-    public function quoteFor(string $code, ?User $user, Product $product, bool $lock = false): array
+    public function quoteFor(string $code, ?User $user, ?string $player, Product $product, bool $lock = false): array
     {
-        return $this->quote($this->usable($code, $user, $lock), $product)
+        $quote = $this->quote($this->usable($code, $user, $player, $lock), $product)
             ?? throw new OrderRejectedException('This promo code does not work with this package.');
+
+        return $quote + ['player' => $player];
     }
 
-    private function uses(PromoCode $promo, ?User $user = null): int
+    /** QR payments that got the discount but have no order yet. */
+    private function held(PromoCode $promo, ?User $user = null, ?string $player = null): int
     {
-        $orders = $promo->usedOrders()
-            ->when($user, fn ($q) => $q->where('user_id', $user->id))
-            ->count();
-
-        // QR payments that got the discount but have no order yet.
-        $held = WalletDeposit::query()
+        return WalletDeposit::query()
             ->where('created_at', '>', now()->subMinutes(self::HOLD_MINUTES))
             ->whereIn('status', [DepositStatus::Pending->value, DepositStatus::Processing->value, DepositStatus::Paid->value])
             ->where('metadata->checkout->promo->id', $promo->id)
             ->when($user, fn ($q) => $q->where('user_id', $user->id))
             ->get(['id', 'metadata'])
-            ->filter(fn ($d) => empty($d->metadata['checkout']['order_number']) && empty($d->metadata['checkout']['error']))
+            ->map(fn ($d) => $d->metadata['checkout'])
+            ->filter(fn ($c) => empty($c['order_number']) && empty($c['error'])
+                && ($player === null || ($c['promo']['player'] ?? null) === $player))
             ->count();
-
-        return $orders + $held;
     }
 }

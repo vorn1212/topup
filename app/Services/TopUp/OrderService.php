@@ -42,7 +42,7 @@ class OrderService
      *
      * @param  array<string,mixed>  $fieldsInput  player fields as sent by the browser
      * @param  string|null  $promoCode  a code the customer typed: checked here, with its row locked
-     * @param  array{id:int,code:string,discount:string}|null  $paidPromo  the discount of a QR payment that is
+     * @param  array{id:int,code:string,discount:string,player?:?string}|null  $paidPromo  the discount of a QR payment that is
      *         already paid (from our own checkout record). It is honoured as it was, even if the code ended since.
      *
      * @throws OrderRejectedException  a reason that is safe to show to the customer
@@ -118,7 +118,7 @@ class OrderService
 
                 // selling_price on the order is what the customer pays, so refunds and reports stay right.
                 $promo = $paidPromo ?? (filled($promoCode)
-                    ? $this->promos->quoteFor($promoCode, $user, $product, lock: true)
+                    ? $this->promos->quoteFor($promoCode, $user, PlayerFields::identity($fields), $product, lock: true)
                     : null);
                 $discount = Money::normalize((string) ($promo['discount'] ?? '0'));
                 $price = Money::sub($price, $discount);
@@ -148,6 +148,7 @@ class OrderService
                     // A code deleted after a QR was paid leaves only its name on the order.
                     'promo_code_id' => $promo ? PromoCode::query()->whereKey($promo['id'])->value('id') : null,
                     'promo_code' => $promo['code'] ?? null,
+                    'promo_player' => $promo ? PlayerFields::identity($fields) : null,
                     'currency' => $product->currency,
                     'request_token' => $requestToken,
                     'status' => OrderStatus::Pending,

@@ -25,7 +25,13 @@
                             <tr class="border-t">
                                 <td class="p-3 font-mono font-semibold text-gray-900">{{ $promo->code }}</td>
                                 <td class="pe-3">{{ $promo->valueLabel() }}</td>
-                                <td class="pe-3 text-gray-600">{{ $promo->game?->name ?? __('All games') }}</td>
+                                <td class="pe-3 text-gray-600">
+                                    @if ($promo->game)
+                                        {{ $promo->game->name }}
+                                    @else
+                                        <a href="{{ route('admin.promo-codes.edit', $promo) }}" class="font-medium text-red-600 hover:underline">{{ __('Not working: choose a game') }}</a>
+                                    @endif
+                                </td>
                                 <td class="pe-3">{{ $promo->used_orders_count }}{{ $promo->max_uses !== null ? ' / '.$promo->max_uses : '' }}</td>
                                 <td class="pe-3">{{ \App\Support\Money::display((string) ($promo->used_orders_sum_discount_amount ?? '0')) }}</td>
                                 <td class="pe-3 whitespace-nowrap">{{ $promo->expires_at?->format('Y-m-d H:i') ?? __('Never') }}</td>

@@ -11,6 +11,7 @@ use App\Models\WalletDeposit;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Pricing\PromoCodeService;
 use App\Services\TopUp\OrderService;
+use App\Services\TopUp\PlayerFields;
 use App\Services\TopUp\RefundService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -32,13 +33,13 @@ class PromoCodeTest extends TestCase
 
     private function promo(array $attributes = []): PromoCode
     {
-        return PromoCode::create($attributes + ['code' => 'SAVE10', 'type' => 'percent', 'value' => '10', 'is_active' => true]);
+        return PromoCode::create($attributes + ['code' => 'SAVE10', 'type' => 'percent', 'value' => '10', 'is_active' => true, 'game_id' => $this->product->game_id]);
     }
 
-    private function order(?string $code = 'SAVE10', ?string $expected = null): Order
+    private function order(?string $code = 'SAVE10', ?string $expected = null, string $player = '123456789'): Order
     {
         return app(OrderService::class)->create(
-            $this->customer, 'pubg-mobile', $this->product->id, ['player_id' => '123456789'],
+            $this->customer, 'pubg-mobile', $this->product->id, ['player_id' => $player],
             expectedPrice: $expected, promoCode: $code,
         );
     }
@@ -138,6 +139,7 @@ class PromoCodeTest extends TestCase
             [['expires_at' => now()->subMinute()], 'This promo code has expired.'],
             [['min_price' => '5'], 'This promo code does not work with this package.'],
             [['game_id' => $this->makeGame()->id], 'This promo code does not work with this package.'],
+            [['game_id' => null], 'This promo code does not work with this package.'],
         ];
 
         foreach ($cases as $i => [$attributes, $message]) {
@@ -146,18 +148,54 @@ class PromoCodeTest extends TestCase
         }
     }
 
-    public function test_the_limit_per_customer_counts_each_customer_and_needs_an_account(): void
+    public function test_the_limit_per_customer_checks_the_account_and_the_in_game_id(): void
     {
         $this->promo(['max_uses_per_user' => 1]);
-        $this->order();
-        $this->refused(fn () => $this->order(), 'You have already used this promo code.');
+        $order = $this->order();
+        $this->assertSame('123456789', $order->fresh()->promo_player);
 
+        // Same account, another in-game ID.
+        $this->refused(fn () => $this->order(player: '987654321'), 'You have already used this promo code.');
+
+        // Another account or a visitor, same in-game ID, however it is typed.
         $promos = app(PromoCodeService::class);
-        $this->assertSame('SAVE10', $promos->usable('SAVE10', User::factory()->create())->code);
-        $this->refused(fn () => $promos->usable('SAVE10', null), 'Please log in to use this promo code.');
-
-        $this->checkout()->assertSessionHas('error', 'Please log in to use this promo code.');
+        $used = 'This promo code was already used for this in-game ID.';
+        $this->refused(fn () => $promos->usable('SAVE10', User::factory()->create(), '123456789'), $used);
+        $this->checkout()->assertSessionHas('error', $used);
+        $this->checkout(['fields' => ['player_id' => '0123456789']])->assertSessionHas('error', $used);
         $this->assertSame(0, WalletDeposit::count());
+
+        $this->assertSame('SAVE10', $promos->usable('SAVE10', User::factory()->create(), '555555')->code);
+        $this->refused(fn () => $promos->usable('SAVE10', null, null), 'Please enter your in-game ID first, then apply the code.');
+    }
+
+    public function test_a_visitor_uses_a_limited_code_once_per_in_game_id_without_an_account(): void
+    {
+        $this->promo(['max_uses_per_user' => 1]);
+        $this->checkout()->assertSessionMissing('error');
+
+        // Paying is still possible: the code is held for this ID, and free for others.
+        $this->checkout()->assertSessionHas('error', 'A payment with this promo code is already open for this in-game ID. Finish it, or wait a few minutes and try again.');
+        $this->checkout(['fields' => ['player_id' => '987654321']])->assertSessionMissing('error');
+        $this->assertSame(2, WalletDeposit::count());
+
+        $deposit = WalletDeposit::query()->oldest('id')->firstOrFail();
+        $url = '/pay/'.$deposit->deposit_number.'/'.$deposit->metadata['checkout']['token'];
+        $this->postJson($url.'/simulate')->assertOk();
+        Cache::forget('bakong-check:'.$deposit->id);
+        $this->getJson($url.'/status')->assertOk();
+
+        $this->assertSame('123456789', Order::sole()->promo_player);
+        $this->checkout()->assertSessionHas('error', 'This promo code was already used for this in-game ID.');
+    }
+
+    public function test_the_player_id_has_one_spelling_and_ignores_the_server(): void
+    {
+        $this->assertSame('123', PlayerFields::identity(['server_id' => '9', 'player_id' => ' 0123 ']));
+        $this->assertSame(PlayerFields::identity(['player_id' => '@MrVorn']), PlayerFields::identity(['player_id' => 'mrvorn']));
+        $this->assertSame('80012', PlayerFields::identity(['uid' => '80012', 'server' => 'Asia']));
+        $this->assertNull(PlayerFields::identity(['server_id' => '9']));
+        $this->assertNull(PlayerFields::identity(['player_id' => ['x']]));
     }
 
     public function test_a_paid_qr_keeps_its_discount_even_if_the_code_ends_first(): void
@@ -194,10 +232,13 @@ class PromoCodeTest extends TestCase
 
     public function test_the_apply_button_previews_the_price_of_each_package(): void
     {
-        $this->promo(['min_price' => '0.50']);
+        $this->promo(['min_price' => '0.50', 'max_uses_per_user' => 1]);
         $small = $this->makeProduct($this->product->game, '0.10', value: '0.10');
 
         $this->postJson(route('games.promo-code', 'pubg-mobile'), ['code' => 'save10'])
+            ->assertStatus(422)->assertJsonPath('message', 'Please enter your in-game ID first, then apply the code.');
+
+        $this->postJson(route('games.promo-code', 'pubg-mobile'), ['code' => 'save10', 'fields' => ['player_id' => '123456789']])
             ->assertOk()
             ->assertJsonPath('code', 'SAVE10')
             ->assertJsonPath('prices.p'.$this->product->id.'.raw', '0.9000')
@@ -213,7 +254,9 @@ class PromoCodeTest extends TestCase
     public function test_admins_manage_codes_and_support_cannot(): void
     {
         $admin = $this->staff('admin');
-        $data = ['code' => 'new-year', 'type' => 'fixed', 'value' => '0.50', 'max_uses' => '', 'is_active' => '1'];
+        $data = ['code' => 'new-year', 'type' => 'fixed', 'value' => '0.50', 'max_uses' => '', 'is_active' => '1', 'game_id' => $this->product->game_id];
+
+        $this->actingAs($admin)->post(route('admin.promo-codes.store'), ['game_id' => ''] + $data)->assertSessionHasErrors('game_id');
 
         $this->actingAs($admin)->post(route('admin.promo-codes.store'), $data)->assertSessionHasNoErrors();
         $promo = PromoCode::sole();

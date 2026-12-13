@@ -913,7 +913,6 @@
     "Total uses": "ចំនួនប្រើសរុប",
     "Uses per customer": "ចំនួនប្រើក្នុងអតិថិជនម្នាក់",
     "(blank = no limit)": "(ទុកទទេ = គ្មានកំណត់)",
-    "With a limit, customers must log in to use the code. Leave it blank to let visitors use it too.": "បើមានកំណត់ អតិថិជនត្រូវចូលគណនីដើម្បីប្រើកូដ។ ទុកទទេ ដើម្បីឱ្យភ្ញៀវដែលមិនទាន់ចូលគណនីប្រើបានដែរ។",
     "Times use the website time zone (:zone). It is now :now.": "ម៉ោងគិតតាមតំបន់ម៉ោងរបស់គេហទំព័រ (:zone)។ ឥឡូវនេះម៉ោង :now។",
     "Customers can use this code": "អតិថិជនអាចប្រើកូដនេះបាន",
     "Use only letters, numbers, dashes and underscores.": "ប្រើតែអក្សរឡាតាំង លេខ សញ្ញា - និង _ ប៉ុណ្ណោះ។",
@@ -921,10 +920,15 @@
     "This promo code is not valid.": "កូដបញ្ចុះតម្លៃនេះមិនត្រឹមត្រូវទេ។",
     "This promo code has expired.": "កូដបញ្ចុះតម្លៃនេះផុតកំណត់ហើយ។",
     "This promo code has been fully used.": "កូដបញ្ចុះតម្លៃនេះត្រូវបានប្រើអស់ហើយ។",
-    "Please log in to use this promo code.": "សូមចូលគណនីដើម្បីប្រើកូដបញ្ចុះតម្លៃនេះ។",
     "You have already used this promo code.": "អ្នកបានប្រើកូដបញ្ចុះតម្លៃនេះរួចហើយ។",
     "This promo code does not work with this package.": "កូដបញ្ចុះតម្លៃនេះមិនអាចប្រើជាមួយកញ្ចប់នេះទេ។",
     "This promo code does not work with this game.": "កូដបញ្ចុះតម្លៃនេះមិនអាចប្រើជាមួយហ្គេមនេះទេ។",
     "Could not check the code. Please try again.": "មិនអាចពិនិត្យកូដបានទេ។ សូមព្យាយាមម្តងទៀត។",
-    "Too many tries. Please wait a minute and try again.": "ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំមួយនាទី រួចព្យាយាមម្តងទៀត។"
+    "Too many tries. Please wait a minute and try again.": "ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំមួយនាទី រួចព្យាយាមម្តងទៀត។",
+    "Choose the game this code is for.": "សូមជ្រើសរើសហ្គេមសម្រាប់កូដនេះ។",
+    "Not working: choose a game": "មិនដំណើរការ៖ សូមជ្រើសរើសហ្គេម",
+    "Checked by in-game ID, also for visitors who are not logged in. For logged-in customers the account is checked too.": "ពិនិត្យតាមលេខ ID ក្នុងហ្គេម សម្រាប់ភ្ញៀវដែលមិនបានចូលគណនីផងដែរ។ សម្រាប់អតិថិជនដែលបានចូលគណនី គណនីក៏ត្រូវបានពិនិត្យដែរ។",
+    "Please enter your in-game ID first, then apply the code.": "សូមបញ្ចូលលេខ ID ក្នុងហ្គេមជាមុនសិន រួចចុចប្រើកូដ។",
+    "This promo code was already used for this in-game ID.": "កូដបញ្ចុះតម្លៃនេះត្រូវបានប្រើរួចហើយសម្រាប់ ID ក្នុងហ្គេមនេះ។",
+    "A payment with this promo code is already open for this in-game ID. Finish it, or wait a few minutes and try again.": "មានការទូទាត់ដែលប្រើកូដនេះកំពុងបើកសម្រាប់ ID ក្នុងហ្គេមនេះ។ សូមបង់ប្រាក់ឱ្យរួច ឬរង់ចាំប៉ុន្មាននាទី រួចព្យាយាមម្តងទៀត។"
 }

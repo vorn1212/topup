@@ -70,4 +70,28 @@ final class PlayerFields
 
         return $clean;
     }
+
+    /**
+     * The main in-game ID in one fixed spelling, to recognise the same player again. The server is left out on
+     * purpose: it must not matter for a limit per player. Null when no ID was given.
+     *
+     * @param  array<string,mixed>  $fields
+     */
+    public static function identity(array $fields): ?string
+    {
+        $value = $fields['player_id'] ?? $fields['user_id'] ?? $fields['uid']
+            ?? collect($fields)->except(['server_id', 'zone_id', 'server', 'zone', 'region'])->first();
+
+        if (! is_scalar($value)) {
+            return null;
+        }
+
+        $value = mb_strtolower(ltrim((string) preg_replace('/\s+/u', '', (string) $value), '@'));
+
+        if (ctype_digit($value)) {
+            $value = ltrim($value, '0') ?: '0';
+        }
+
+        return $value === '' ? null : mb_substr($value, 0, 100);
+    }
 }

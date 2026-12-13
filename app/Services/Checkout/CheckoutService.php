@@ -40,7 +40,7 @@ class CheckoutService
 
     /**
      * @param  array<string,string>  $fields  validated player fields
-     * @param  array{id:int,code:string,discount:string,price:string}|null  $promo  a quote from PromoCodeService
+     * @param  array{id:int,code:string,discount:string,price:string,player:?string}|null  $promo  a quote from PromoCodeService
      */
     public function start(?User $user, Game $game, Product $product, array $fields, ?string $ip, ?array $promo = null): WalletDeposit
     {
@@ -56,7 +56,7 @@ class CheckoutService
             'product_id' => $product->id,
             'product_name' => $product->name,
             'fields' => $fields,
-            'promo' => $promo ? ['id' => $promo['id'], 'code' => $promo['code'], 'discount' => $promo['discount']] : null,
+            'promo' => $promo ? ['id' => $promo['id'], 'code' => $promo['code'], 'discount' => $promo['discount'], 'player' => $promo['player']] : null,
             'ip' => $ip,
             'guest' => $this->isGuest($user),
         ]]);

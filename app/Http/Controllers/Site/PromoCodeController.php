@@ -6,6 +6,7 @@ use App\Exceptions\OrderRejectedException;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Services\Pricing\PromoCodeService;
+use App\Services\TopUp\PlayerFields;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,9 +18,14 @@ class PromoCodeController extends Controller
     {
         $game = Game::query()->active()->where('slug', $slug)->firstOrFail();
         $code = $request->input('code');
+        $fields = $request->input('fields');
 
         try {
-            $promo = $promos->usable(is_string($code) ? $code : '', $request->user());
+            $promo = $promos->usable(
+                is_string($code) ? $code : '',
+                $request->user(),
+                PlayerFields::identity(is_array($fields) ? $fields : []),
+            );
         } catch (OrderRejectedException $e) {
             return response()->json(['message' => __($e->getMessage())], 422);
         }

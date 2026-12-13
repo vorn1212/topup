@@ -93,10 +93,11 @@ class CheckoutController extends Controller
         }
 
         $code = $data['promo_code'] ?? null;
+        $player = PlayerFields::identity($fields);
 
         if (filled($code)) {
             try {
-                $price = $promos->quoteFor($code, $user, $product)['price'];
+                $price = $promos->quoteFor($code, $user, $player, $product)['price'];
             } catch (OrderRejectedException $e) {
                 return back()->withInput()->with('error', $e->getMessage());
             }
@@ -117,7 +118,7 @@ class CheckoutController extends Controller
             // One at a time per code: the open payment holds its use before the next customer is checked.
             try {
                 $deposit = Cache::lock('promo-checkout:'.strtoupper(trim($code)), 10)->block(5, fn () => $checkout->start(
-                    $user, $game, $product, $fields, $request->ip(), $promos->quoteFor($code, $user, $product)
+                    $user, $game, $product, $fields, $request->ip(), $promos->quoteFor($code, $user, $player, $product)
                 ));
             } catch (LockTimeoutException) {
                 return back()->withInput()->with('error', 'Please try again in a moment.');
