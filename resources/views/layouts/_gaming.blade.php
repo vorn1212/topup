@@ -158,6 +158,9 @@
     body.gaming-bg .kt-account-user { min-height: 34px; padding: .45rem .7rem !important; border: 1px solid rgba(168, 85, 247, .4) !important; border-radius: .45rem !important; background: rgba(31, 8, 53, .65) !important; color: #e4d7ef !important; font-weight: 650 !important; }
     body.gaming-bg .kt-account-user:hover { border-color: rgba(216, 180, 254, .75) !important; background: rgba(104, 35, 153, .25) !important; }
     body.gaming-bg .kt-account-nav > div > div:last-child > button { color: #e9ddff !important; }
+    .kt-page-title { flex: 1 1 auto; min-width: 0; }
+    .kt-page-title > .flex { gap: 1rem; }
+    .kt-page-title > .flex > a { flex: none; }
     body.gaming-bg .site-header { background: rgba(25, 5, 46, .6) !important; border: 0 !important; border-bottom: 1px solid var(--kt-line) !important; box-shadow: none !important; border-radius: 0 !important; }
     body.gaming-bg .site-footer { background: rgba(16, 0, 32, .9) !important; border: 0 !important; border-top: 1px solid var(--kt-box-line) !important; box-shadow: 0 -6px 24px rgba(128, 0, 255, .2) !important; border-radius: 0 !important; color: var(--kt-muted) !important; }
 

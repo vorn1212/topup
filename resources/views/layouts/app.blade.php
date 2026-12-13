@@ -37,7 +37,8 @@
                                 <span aria-hidden="true">←</span> {{ __('Back') }}
                             </a>
                         @endunless
-                        <div>{{ $header }}</div>
+                        {{-- Full width, so a button next to the title sits at the right edge with a gap. --}}
+                        <div class="kt-page-title">{{ $header }}</div>
                     </div>
                 </header>
             @endisset
