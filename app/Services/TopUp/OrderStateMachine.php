@@ -3,6 +3,7 @@
 namespace App\Services\TopUp;
 
 use App\Enums\OrderStatus;
+use App\Jobs\SendTopUpToTelegramJob;
 use App\Models\Order;
 use App\Services\AuditService;
 use LogicException;
@@ -52,6 +53,10 @@ final class OrderStateMachine
             'status' => $to->value,
             'order_number' => $order->order_number,
         ]);
+
+        if ($to === OrderStatus::Completed) {
+            SendTopUpToTelegramJob::afterCompletion($order);
+        }
 
         return $order;
     }

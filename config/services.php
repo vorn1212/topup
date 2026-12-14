@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Posts completed top-ups to a channel or group. Leave one empty to switch it off.
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+    ],
+
 ];

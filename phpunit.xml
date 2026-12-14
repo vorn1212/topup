@@ -33,5 +33,7 @@
         <env name="G2BULK_API_KEY" value=""/>
         <env name="TOPUP_PROVIDER" value="g2bulk"/>
         <env name="TOPUP_FAKE_PROVIDER" value="false"/>
+        <env name="TELEGRAM_BOT_TOKEN" value=""/>
+        <env name="TELEGRAM_CHAT_ID" value=""/>
     </php>
 </phpunit>
