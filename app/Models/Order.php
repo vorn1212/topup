@@ -40,6 +40,11 @@ class Order extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function luckyBox(): BelongsTo
+    {
+        return $this->belongsTo(LuckyBox::class);
+    }
+
     public function walletTransaction(): BelongsTo
     {
         return $this->belongsTo(WalletTransaction::class);

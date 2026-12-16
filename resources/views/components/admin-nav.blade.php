@@ -16,6 +16,7 @@
             ['Games', 'admin.games.index', 'admin.games.*', 'games.manage', 0],
             ['Products', 'admin.products.index', 'admin.products.*', 'products.manage', 0],
             ['Promo codes', 'admin.promo-codes.index', 'admin.promo-codes.*', 'pricing.manage', 0],
+            ['Lucky boxes', 'admin.lucky-boxes.index', 'admin.lucky-boxes.*', 'pricing.manage', 0],
             ['Provider', 'admin.provider.index', 'admin.provider.*', 'provider.manage', 0],
         ]],
         ['Sales', [

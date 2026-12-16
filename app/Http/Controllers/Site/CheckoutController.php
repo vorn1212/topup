@@ -9,6 +9,7 @@ use App\Exceptions\OrderRejectedException;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Models\GameField;
+use App\Models\LuckyBox;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\WalletDeposit;
@@ -40,7 +41,8 @@ class CheckoutController extends Controller
     {
         $data = $request->validate([
             'game' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9\-]+$/'],
-            'product_id' => ['required', 'integer', 'min:1'],
+            'product_id' => ['required_without:lucky_box_id', 'nullable', 'integer', 'min:1'],
+            'lucky_box_id' => ['nullable', 'integer', 'min:1'],
             'fields' => ['nullable', 'array'],
             'expected_price' => ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/'],
             'promo_code' => ['nullable', 'string', 'max:32'],
@@ -73,6 +75,10 @@ class CheckoutController extends Controller
         $validator = PlayerFields::validator($game, $input);
         $validator->validate();
         $fields = PlayerFields::clean($game, $validator->validated());
+
+        if (filled($data['lucky_box_id'] ?? null)) {
+            return $this->startLuckyBox($request, $checkout, $game, (int) $data['lucky_box_id'], $fields, $data['expected_price'] ?? null);
+        }
 
         $product = Product::query()->where('game_id', $game->id)->whereKey((int) $data['product_id'])->first();
 
@@ -132,6 +138,35 @@ class CheckoutController extends Controller
         return redirect()->route('checkout.show', [$deposit->deposit_number, $deposit->metadata['checkout']['token']]);
     }
 
+    /**
+     * A lucky box is paid at its own fixed price; promo codes do not apply. The prize is drawn after payment.
+     *
+     * @param  array<string,string>  $fields
+     */
+    private function startLuckyBox(Request $request, CheckoutService $checkout, Game $game, int $boxId, array $fields, ?string $expected): RedirectResponse
+    {
+        $box = LuckyBox::query()->where('game_id', $game->id)->whereKey($boxId)->with('prizes.product')->first();
+
+        if (! $box || ! $box->isSellable()
+            || app(ProviderBalanceMonitor::class)->blocks($box->highestCost(), $game->provider)) {
+            return back()->withInput()->with('error', 'This lucky box is not available right now.');
+        }
+
+        $price = Money::normalize((string) $box->price);
+
+        if (filled($expected) && Money::cmp($expected, $price) !== 0) {
+            return back()->withInput()->with('error', 'The price changed to '.Money::display($price).'. Please check it and confirm again.');
+        }
+
+        if ($this->openFromThisAddress($request->ip()) >= self::MAX_OPEN_PER_IP) {
+            return back()->withInput()->with('error', 'Too many payments are open from your network. Please finish them or wait for them to expire.');
+        }
+
+        $deposit = $checkout->start($request->user(), $game, $box, $fields, $request->ip());
+
+        return redirect()->route('checkout.show', [$deposit->deposit_number, $deposit->metadata['checkout']['token']]);
+    }
+
     public function show(string $depositNumber, string $token): View
     {
         $deposit = $this->find($depositNumber, $token);
@@ -183,6 +218,8 @@ class CheckoutController extends Controller
                     'status' => $found->status->value,
                     'label' => __($found->status->label()),
                     'final' => in_array($found->status->value, self::FINAL_ORDER, true),
+                    // A lucky box shows the package that was won.
+                    'prize' => $found->lucky_box_name !== null ? $found->product_name : null,
                 ];
             }
         }

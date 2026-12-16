@@ -15,7 +15,8 @@ class CreateOrderRequest extends FormRequest
     {
         return [
             'game' => ['required', 'string', 'max:140', 'regex:/^[a-z0-9\-]+$/'],
-            'product_id' => ['required', 'integer', 'min:1'],
+            'product_id' => ['required_without:lucky_box_id', 'nullable', 'integer', 'min:1'],
+            'lucky_box_id' => ['nullable', 'integer', 'min:1'],
             'fields' => ['nullable', 'array', 'max:10'],
             'fields.*' => ['nullable', 'string', 'max:100'],
             // Lenient on purpose: OrderService treats an odd token as "no double-submit protection"
@@ -29,7 +30,7 @@ class CreateOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'product_id.required' => 'Please choose a package.',
+            'product_id.required_without' => 'Please choose a package.',
             'product_id.integer' => 'Please choose a package.',
         ];
     }

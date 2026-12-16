@@ -60,12 +60,18 @@ class GameController extends Controller
         $requested = (int) ($request->old('product_id') ?: $request->query('product'));
         $selected = $products->first(fn ($p) => $p->id === $requested && $p->is_available);
 
+        // Lucky boxes on sale now. Their chances are worked out from the prizes that can be delivered.
+        $luckyBoxes = $game->luckyBoxes()->active()->with('prizes.product')->get()->filter->isSellable()->values();
+        $requestedBox = (int) $request->old('lucky_box_id');
+        $selectedKey = $luckyBoxes->contains('id', $requestedBox) ? 'L'.$requestedBox : $selected?->id;
+
         return view('site.games.topup', [
             'game' => $game,
             'products' => $products,
+            'luckyBoxes' => $luckyBoxes,
             'packageGroups' => $this->packageGroups($products),
             'fields' => $game->fields,
-            'selectedId' => $selected?->id,
+            'selectedId' => $selectedKey,
             'user' => $user,
             'balance' => $user ? $wallets->getBalance($user) : null,
             'orderingReady' => Route::has('orders.store'),

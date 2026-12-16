@@ -53,6 +53,11 @@ class Game extends Model
         return $this->hasMany(Product::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    public function luckyBoxes(): HasMany
+    {
+        return $this->hasMany(LuckyBox::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', CatalogStatus::Active->value);

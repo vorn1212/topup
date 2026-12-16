@@ -35,7 +35,9 @@ class OrderController extends Controller
                 $request->validated('request_token'),
                 $request->validated('expected_price'),
                 $request->ip(),
-                $request->validated('promo_code'),
+                // A lucky box takes no promo code: the page never sends one with it.
+                filled($request->validated('lucky_box_id')) ? null : $request->validated('promo_code'),
+                luckyBoxId: filled($request->validated('lucky_box_id')) ? (int) $request->validated('lucky_box_id') : null,
             );
         } catch (PriceChangedException $e) {
             return back()->withInput()->with(

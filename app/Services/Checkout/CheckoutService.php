@@ -8,6 +8,7 @@ use App\Exceptions\PriceChangedException;
 use App\Enums\DepositStatus;
 use App\Jobs\PlaceCheckoutOrderJob;
 use App\Models\Game;
+use App\Models\LuckyBox;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -42,21 +43,26 @@ class CheckoutService
      * @param  array<string,string>  $fields  validated player fields
      * @param  array{id:int,code:string,discount:string,price:string,player:?string}|null  $promo  a quote from PromoCodeService
      */
-    public function start(?User $user, Game $game, Product $product, array $fields, ?string $ip, ?array $promo = null): WalletDeposit
+    public function start(?User $user, Game $game, Product|LuckyBox $product, array $fields, ?string $ip, ?array $promo = null): WalletDeposit
     {
         $user ??= $this->makeGuest();
 
         // A package can cost less than the normal minimum deposit: this payment is exactly the package price.
         config(['topup.deposit.min' => '0.01']);
 
-        $deposit = $this->bakong->open($user, $promo['price'] ?? Money::normalize((string) $product->selling_price), ['checkout' => [
+        $box = $product instanceof LuckyBox ? $product : null;
+        $fullPrice = Money::normalize((string) ($box ? $box->price : $product->selling_price));
+
+        $deposit = $this->bakong->open($user, $box ? $fullPrice : ($promo['price'] ?? $fullPrice), ['checkout' => [
             'token' => Str::random(40),
             'game' => $game->slug,
             'game_name' => $game->name,
-            'product_id' => $product->id,
+            'product_id' => $box ? null : $product->id,
+            // A lucky box: the prize is drawn when the order is placed, after payment.
+            'lucky_box_id' => $box?->id,
             'product_name' => $product->name,
             'fields' => $fields,
-            'promo' => $promo ? ['id' => $promo['id'], 'code' => $promo['code'], 'discount' => $promo['discount'], 'player' => $promo['player']] : null,
+            'promo' => $promo && ! $box ? ['id' => $promo['id'], 'code' => $promo['code'], 'discount' => $promo['discount'], 'player' => $promo['player']] : null,
             'ip' => $ip,
             'guest' => $this->isGuest($user),
         ]]);
@@ -113,6 +119,7 @@ class CheckoutService
                 null,
                 $checkout['ip'] ?? null,
                 paidPromo: $checkout['promo'] ?? null,
+                luckyBoxId: isset($checkout['lucky_box_id']) ? (int) $checkout['lucky_box_id'] : null,
             );
         } catch (OrderRejectedException $e) {
             // Often temporary (provider balance, package switched off): keep trying for a few minutes.
@@ -129,6 +136,11 @@ class CheckoutService
             return null;
         } catch (Throwable $e) {
             report($e);
+
+            // The customer has paid: do not keep failing quietly, staff must know.
+            if ($deposit->paid_at?->lte(now()->subMinutes(self::RETRY_MINUTES))) {
+                $this->fail($deposit, 'A technical error stopped the order. See the log.');
+            }
 
             return null;
         }

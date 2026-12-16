@@ -7,6 +7,7 @@ use App\Models\ProviderOrder;
 use App\Notifications\OrderNeedsReviewNotification;
 use App\Services\Notifications\StaffNotifier;
 use Illuminate\Console\Command;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -34,12 +35,28 @@ class AlertStaffCommand extends Command
                     return;
                 }
 
-                StaffNotifier::send(new OrderNeedsReviewNotification($po->order->order_number, $po->id, $po->last_error));
+                $alert = new OrderNeedsReviewNotification($po->order->order_number, $po->id, $po->last_error);
+
+                // Clearing the cache (every update did) must not send the same alert again.
+                if ($this->alreadySent($alert)) {
+                    return;
+                }
+
+                StaffNotifier::send($alert);
                 $sent++;
             });
 
         $this->line("Alerted staff about {$sent} order(s).");
 
         return self::SUCCESS;
+    }
+
+    private function alreadySent(OrderNeedsReviewNotification $alert): bool
+    {
+        return DatabaseNotification::query()
+            ->where('type', OrderNeedsReviewNotification::class)
+            ->where('created_at', '>', now()->subDays(7))
+            ->where('data->url', $alert->toArray($alert)['url'])
+            ->exists();
     }
 }

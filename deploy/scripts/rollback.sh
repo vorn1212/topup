@@ -28,19 +28,7 @@ composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci --no-audit --no-fund
 npm run build
 
-if [ -f tools/payway-worker/package.json ]; then
-    (
-        cd tools/payway-worker
-        if [ -f package-lock.json ]; then
-            npm ci --omit=dev --no-audit --no-fund
-        else
-            npm install --omit=dev --no-audit --no-fund
-        fi
-        npx playwright install chromium
-    )
-fi
-
-$PHP artisan optimize:clear
+$PHP artisan optimize:clear --except=cache
 $PHP artisan optimize
 $PHP artisan queue:restart
 $PHP artisan up

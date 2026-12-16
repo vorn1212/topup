@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\HealthController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PriceController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\LuckyBoxController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ReportController;
@@ -55,6 +56,8 @@ Route::middleware('can:pricing.manage')->group(function () {
 
     Route::resource('promo-codes', PromoCodeController::class)->except(['show'])->parameters(['promo-codes' => 'promoCode']);
     Route::patch('promo-codes/{promoCode}/toggle', [PromoCodeController::class, 'toggle'])->name('promo-codes.toggle');
+    Route::resource('lucky-boxes', LuckyBoxController::class)->except(['show'])->parameters(['lucky-boxes' => 'luckyBox']);
+    Route::patch('lucky-boxes/{luckyBox}/toggle', [LuckyBoxController::class, 'toggle'])->name('lucky-boxes.toggle');
 });
 
 Route::middleware('can:provider.manage')->group(function () {

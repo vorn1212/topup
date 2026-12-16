@@ -105,22 +105,42 @@ class DeploymentFilesTest extends TestCase
     public function test_the_workers_timing_is_consistent(): void
     {
         $env = $this->envExample();
-        $default = $this->section('program:topup-default');
 
-        $this->assertSame(1, preg_match('/--timeout=(\d+)/', $this->setting($default, 'command'), $d));
+        foreach (['default', 'orders'] as $queue) {
+            $worker = $this->section('program:topup-'.$queue);
 
-        $this->assertGreaterThan((int) $d[1], (int) $env['DB_QUEUE_RETRY_AFTER'], 'DB_QUEUE_RETRY_AFTER must be longer than the worker timeout, or one job runs twice.');
-        $this->assertGreaterThan((int) $d[1], (int) $this->setting($default, 'stopwaitsecs'), 'Supervisor must wait longer than a job can run when it stops a worker.');
+            $this->assertSame(1, preg_match('/--timeout=(\d+)/', $this->setting($worker, 'command'), $d));
+
+            $this->assertGreaterThan((int) $d[1], (int) $env['DB_QUEUE_RETRY_AFTER'], 'DB_QUEUE_RETRY_AFTER must be longer than the worker timeout, or one job runs twice.');
+            $this->assertGreaterThan((int) $d[1], (int) $this->setting($worker, 'stopwaitsecs'), 'Supervisor must wait longer than a job can run when it stops a worker.');
+        }
     }
 
-    public function test_one_worker_handles_the_default_queue_and_the_payway_browsers_are_gone(): void
+    public function test_every_queue_the_code_uses_has_a_worker(): void
     {
-        $default = $this->section('program:topup-default');
+        $queues = ['default'];
 
-        $this->assertStringContainsString('--queue=default', $this->setting($default, 'command'));
-        $this->assertSame('true', $this->setting($default, 'autorestart'));
+        foreach (glob(app_path('Jobs/*.php')) as $file) {
+            preg_match_all("/onQueue\('([a-z]+)'\)/", (string) file_get_contents($file), $m);
+            $queues = array_merge($queues, $m[1]);
+        }
+
+        $this->assertContains('orders', $queues);
+
+        foreach (array_unique($queues) as $queue) {
+            $worker = $this->section('program:topup-'.$queue);
+
+            $this->assertStringContainsString('--queue='.$queue.' ', $this->setting($worker, 'command'));
+            $this->assertSame('true', $this->setting($worker, 'autorestart'));
+            $this->assertContains('topup-'.$queue, explode(',', $this->setting($this->section('group:topup'), 'programs')));
+        }
+    }
+
+    public function test_the_payway_workers_and_browsers_are_gone(): void
+    {
         $this->assertStringNotContainsString('topup-payway', $this->read('deploy/supervisor/topup.conf'));
         $this->assertStringNotContainsString('playwright', $this->read('deploy/scripts/deploy.sh'));
+        $this->assertStringNotContainsString('playwright', $this->read('deploy/scripts/rollback.sh'));
     }
 
     public function test_the_scripts_stop_on_the_first_error_and_update_in_a_safe_order(): void

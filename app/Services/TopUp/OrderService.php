@@ -10,6 +10,7 @@ use App\Exceptions\OrderRejectedException;
 use App\Exceptions\PriceChangedException;
 use App\Jobs\ProcessProviderOrderJob;
 use App\Models\Game;
+use App\Models\LuckyBox;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProviderOrder;
@@ -42,6 +43,7 @@ class OrderService
      *
      * @param  array<string,mixed>  $fieldsInput  player fields as sent by the browser
      * @param  string|null  $promoCode  a code the customer typed: checked here, with its row locked
+     * @param  int|null  $luckyBoxId  buy this lucky box instead of $productId: the prize is drawn inside the transaction
      * @param  array{id:int,code:string,discount:string,player?:?string}|null  $paidPromo  the discount of a QR payment that is
      *         already paid (from our own checkout record). It is honoured as it was, even if the code ended since.
      *
@@ -60,6 +62,7 @@ class OrderService
         ?string $ip = null,
         ?string $promoCode = null,
         ?array $paidPromo = null,
+        ?int $luckyBoxId = null,
     ): Order {
         if (! $user->canTransact()) {
             throw new OrderRejectedException('Your account cannot place orders. Please contact support.');
@@ -93,33 +96,55 @@ class OrderService
         $fields = PlayerFields::clean($game, $validator->validated());
 
         try {
-            $order = DB::transaction(function () use ($user, $game, $productId, $fields, $requestToken, $expectedPrice, $ip, $promoCode, $paidPromo) {
-                $product = Product::query()
-                    ->whereKey($productId)
-                    ->where('game_id', $game->id)
-                    ->lockForUpdate()
-                    ->first();
+            $order = DB::transaction(function () use ($user, $game, $productId, $fields, $requestToken, $expectedPrice, $ip, $promoCode, $paidPromo, $luckyBoxId) {
+                $box = null;
 
-                if (! $product
-                    || $product->status !== CatalogStatus::Active
-                    || ! $product->is_available
-                    || blank($product->provider_offer_id)) {
-                    throw new OrderRejectedException('This package is not available right now.');
+                if ($luckyBoxId !== null) {
+                    // A lucky box: the prize is drawn here, after payment, so nobody can see it before paying.
+                    $box = LuckyBox::query()->whereKey($luckyBoxId)->where('game_id', $game->id)->lockForUpdate()->first();
+                    $box?->load('prizes.product');
+
+                    if (! $box || ! $box->isSellable()) {
+                        throw new OrderRejectedException('This lucky box is not available right now.');
+                    }
+
+                    if (filled($promoCode) || $paidPromo !== null) {
+                        throw new OrderRejectedException('Promo codes do not work with lucky boxes.');
+                    }
+
+                    $product = $box->draw();
+                    $price = Money::normalize((string) $box->price);
+                    $cost = Money::normalize((string) $product->provider_cost);
+                    $promo = null;
+                } else {
+                    $product = Product::query()
+                        ->whereKey($productId)
+                        ->where('game_id', $game->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $product
+                        || $product->status !== CatalogStatus::Active
+                        || ! $product->is_available
+                        || blank($product->provider_offer_id)) {
+                        throw new OrderRejectedException('This package is not available right now.');
+                    }
+
+                    // The price is ALWAYS the database price. Never anything the browser sent.
+                    $price = Money::normalize((string) $product->selling_price);
+                    $cost = Money::normalize((string) $product->provider_cost);
+
+                    // Below cost only as a super-admin-approved promotion whose cost has not risen since.
+                    if (! $product->hasSellablePrice()) {
+                        throw new OrderRejectedException('This package is temporarily unavailable.');
+                    }
+
+                    // selling_price on the order is what the customer pays, so refunds and reports stay right.
+                    $promo = $paidPromo ?? (filled($promoCode)
+                        ? $this->promos->quoteFor($promoCode, $user, PlayerFields::identity($fields), $product, lock: true)
+                        : null);
                 }
 
-                // The price is ALWAYS the database price. Never anything the browser sent.
-                $price = Money::normalize((string) $product->selling_price);
-                $cost = Money::normalize((string) $product->provider_cost);
-
-                // Below cost only as a super-admin-approved promotion whose cost has not risen since.
-                if (! $product->hasSellablePrice()) {
-                    throw new OrderRejectedException('This package is temporarily unavailable.');
-                }
-
-                // selling_price on the order is what the customer pays, so refunds and reports stay right.
-                $promo = $paidPromo ?? (filled($promoCode)
-                    ? $this->promos->quoteFor($promoCode, $user, PlayerFields::identity($fields), $product, lock: true)
-                    : null);
                 $discount = Money::normalize((string) ($promo['discount'] ?? '0'));
                 $price = Money::sub($price, $discount);
 
@@ -138,6 +163,8 @@ class OrderService
                     'user_id' => $user->id,
                     'game_id' => $game->id,
                     'product_id' => $product->id,
+                    'lucky_box_id' => $box?->id,
+                    'lucky_box_name' => $box?->name,
                     'game_name' => $game->name,
                     'product_name' => $product->name,
                     'player_fields' => $fields,
@@ -163,7 +190,7 @@ class OrderService
                     'purchase:order:'.$order->id,
                     WalletTxType::Purchase,
                     $order,
-                    "Game top-up: {$game->name} {$product->name}",
+                    $box ? "Lucky box: {$game->name} {$box->name}" : "Game top-up: {$game->name} {$product->name}",
                 );
 
                 $order->forceFill(['wallet_transaction_id' => $transaction->id])->save();
@@ -184,7 +211,7 @@ class OrderService
                     'order_number' => $order->order_number,
                     'amount' => $price,
                     'product_id' => $product->id,
-                ] + ($promo ? ['promo_code' => $promo['code'], 'discount' => $discount] : []), $user);
+                ] + ($box ? ['lucky_box_id' => $box->id] : []) + ($promo ? ['promo_code' => $promo['code'], 'discount' => $discount] : []), $user);
 
                 return $order;
             }, 3);

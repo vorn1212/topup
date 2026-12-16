@@ -50,7 +50,7 @@ if [ ! -L public/storage ]; then
     $PHP artisan storage:link
 fi
 
-$PHP artisan optimize:clear
+$PHP artisan optimize:clear --except=cache
 $PHP artisan optimize
 
 # Workers finish the job they are doing, stop, and Supervisor starts them again with the new code.

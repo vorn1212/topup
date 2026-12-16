@@ -19,6 +19,9 @@
                 @endforeach
             </div>
 
+            {{-- A lucky box: the prize drawn after payment. --}}
+            <p id="prize" class="mb-4 hidden rounded-md bg-yellow-50 p-3 text-base font-semibold text-yellow-800"></p>
+
             <div id="view-wait">
                 <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600"></div>
                 <p class="mt-2 text-sm text-indigo-600">{{ __('Loading your payment QR…') }}</p>
@@ -92,6 +95,7 @@
                 'expired' => __('expired'),
                 'order' => __('Order'),
                 'status' => __('Status'),
+                'won' => __('🎁 You won: :prize'),
             ]);
             const statusUrl = document.getElementById('pay-box').dataset.statusUrl;
             const names = ['wait', 'qr', 'paid', 'done', 'lost', 'problem', 'expired', 'failed', 'review'];
@@ -127,6 +131,11 @@
                 if (d.status === 'paid') {
                     if (d.problem) { show('problem'); stop(); return; }
                     if (d.order) {
+                        if (d.order.prize) {
+                            var prize = document.getElementById('prize');
+                            prize.textContent = t.won.replace(':prize', d.order.prize);
+                            prize.classList.remove('hidden');
+                        }
                         if (d.order.final) {
                             show(d.order.status === 'completed' ? 'done' : 'lost');
                             stop();

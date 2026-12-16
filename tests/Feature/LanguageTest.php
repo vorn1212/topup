@@ -192,7 +192,7 @@ class LanguageTest extends TestCase
         $urls = [
             '/admin', '/admin/attention', '/admin/games', '/admin/games/create', '/admin/games/'.$game->id.'/edit',
             '/admin/products', '/admin/products/create', '/admin/products/'.$product->id.'/edit', '/admin/products/'.$product->id.'/history',
-            '/admin/promo-codes', '/admin/promo-codes/create',
+            '/admin/promo-codes', '/admin/promo-codes/create', '/admin/lucky-boxes', '/admin/lucky-boxes/create', '/admin/lucky-boxes/create?game='.$game->id,
             '/admin/provider', '/admin/orders', '/admin/orders/'.$order->id, '/admin/deposits', '/admin/transactions',
             '/admin/users', '/admin/users/'.$this->customer->id, '/admin/reports', '/admin/audit', '/admin/health', '/admin/settings',
         ];

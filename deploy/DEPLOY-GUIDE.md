@@ -33,7 +33,7 @@ cd C:\xampp\htdocs\topup
 Select-String .gitignore -Pattern '^\.env$','^node_modules'
 ```
 
-You need a line `.env` and a line `node_modules` (the payment worker has its own `node_modules` folder). If `node_modules` is missing:
+You need a line `.env` and a line `node_modules`. If `node_modules` is missing:
 
 ```powershell
 Add-Content .gitignore "`nnode_modules"
@@ -343,7 +343,7 @@ sudo supervisorctl status
 sudo install -m 644 -o root -g root deploy/cron/topup.cron /etc/cron.d/topup
 ```
 
-`status` must show `topup:topup-default_00` as `RUNNING`. Wait two minutes, then **(as deploy)**:
+`status` must show `topup:topup-default_00` and `topup:topup-orders_00` as `RUNNING`. Wait two minutes, then **(as deploy)**:
 
 ```bash
 cd /var/www/topup && php artisan ops:check
@@ -494,7 +494,7 @@ During maintenance mode callbacks to your site get a 503. Keep updates short and
 | 502 Bad Gateway | `ls /run/php/` must show `php8.3-fpm-topup.sock`; `sudo systemctl status php8.3-fpm`; the socket name in the Nginx file must match |
 | 500 error page | `tail -n 50 /var/www/topup/storage/logs/laravel-*.log` (newest file) |
 | Pictures or logo missing | `ls -l /var/www/topup/public/storage` (the link), run `php artisan storage:link` as deploy |
-| Page still shows old design or old text after an update | `php artisan optimize:clear && php artisan optimize` as deploy |
+| Page still shows old design or old text after an update | `php artisan optimize:clear --except=cache && php artisan optimize` as deploy |
 | Customer paid but the page never turns to "paid" | `/admin/health` (Bakong token expired? last check error?), `php artisan bakong:check`, `grep -i bakong storage/logs/laravel.log \| tail`. Bakong refuses requests from non-Cambodian addresses (HTTP 403). |
 | Same payment started twice | `DB_QUEUE_RETRY_AFTER` is smaller than the job time: keep the rule in part 14 |
 | 419 Page expired after login or on forms | `APP_URL` must be the https address, `SESSION_SECURE_COOKIE=true` only works over https; then `php artisan optimize` |

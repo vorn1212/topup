@@ -100,6 +100,67 @@ class CheckoutTest extends TestCase
         $this->assertSame(1, Order::count());
     }
 
+    public function test_a_payment_waiting_for_staff_never_uses_up_the_attempts_counter(): void
+    {
+        $this->checkout();
+        $deposit = $this->deposit();
+        $deposit->forceFill(['gateway_stage' => DepositService::STAGE_REVIEW])->save();
+
+        $attempts = 0;
+        $seconds = 0;
+
+        // The jobs table holds at most 255 attempts. The job watches for 60 minutes.
+        while ($seconds < 3600) {
+            $attempts++;
+            $job = (new PlaceCheckoutOrderJob($deposit->id))->withFakeQueueInteractions();
+            $job->job->attempts = $attempts;
+            $job->handle(app(\App\Services\Checkout\CheckoutService::class), app(\App\Services\Payment\BakongPaymentService::class));
+            $job->assertReleased();
+            $seconds += $job->job->releaseDelay;
+        }
+
+        $this->assertLessThan(255, $attempts);
+    }
+
+    public function test_a_technical_error_after_payment_is_reported_to_staff(): void
+    {
+        $this->checkout();
+        $deposit = $this->deposit();
+        app(DepositService::class)->markPaid($deposit->id, 'ABA-TEST-3');
+
+        $this->mock(\App\Services\TopUp\OrderService::class)->shouldReceive('create')->andThrow(new \RuntimeException('broken'));
+        $checkout = app(\App\Services\Checkout\CheckoutService::class);
+
+        $checkout->placeOrder($deposit->id);
+        $this->assertTrue($checkout->waitingForOrder($this->deposit()), 'still tried again in the first minutes');
+
+        $this->travel(11)->minutes();
+        $checkout->placeOrder($deposit->id);
+        $this->assertStringContainsString('technical error', $this->deposit()->metadata['checkout']['error']);
+        $this->assertFalse($checkout->waitingForOrder($this->deposit()));
+    }
+
+    public function test_staff_hear_about_a_stuck_order_once_even_if_the_cache_is_cleared(): void
+    {
+        $this->staff('admin');
+        $po = $this->reviewOrder();
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $this->artisan('ops:alert')->expectsOutputToContain('about 1 order')->assertSuccessful();
+
+        $alert = new \App\Notifications\OrderNeedsReviewNotification('x', $po->id);
+        \Illuminate\Notifications\DatabaseNotification::query()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => $alert::class,
+            'notifiable_type' => User::class,
+            'notifiable_id' => 1,
+            'data' => $alert->toArray($alert),
+        ]);
+
+        Cache::flush();
+        $this->artisan('ops:alert')->expectsOutputToContain('about 0 order')->assertSuccessful();
+    }
+
     public function test_payment_simulation_is_refused_outside_fake_mode(): void
     {
         $this->checkout();

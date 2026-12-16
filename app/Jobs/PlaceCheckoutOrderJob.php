@@ -46,7 +46,7 @@ class PlaceCheckoutOrderJob implements ShouldQueue
             $checkout->placeOrder($deposit->id);
 
             if ($checkout->waitingForOrder($deposit->fresh())) {
-                $this->release(10);
+                $this->release($this->pause());
             }
 
             return;
@@ -55,7 +55,16 @@ class PlaceCheckoutOrderJob implements ShouldQueue
         $open = in_array($deposit->status, [DepositStatus::Pending, DepositStatus::Processing], true);
 
         if ($open && $deposit->created_at->gt(now()->subMinutes(60))) {
-            $this->release(10);
+            $this->release($this->pause());
         }
+    }
+
+    /**
+     * Every 10 seconds for the first 10 minutes, then every 30. The jobs table counts attempts only up to 255,
+     * and a payment that waits for staff can keep this job busy for the whole hour.
+     */
+    private function pause(): int
+    {
+        return $this->attempts() < 60 ? 10 : 30;
     }
 }

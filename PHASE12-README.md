@@ -2,7 +2,7 @@
 
 ## What is new
 - `deploy/DEPLOY-GUIDE.md`: the step-by-step guide (server, security, HTTPS, workers, mail, backups, real-money switch, go-live checklist, troubleshooting).
-- `deploy/nginx/` (2 files), `deploy/php/` (2 files), `deploy/supervisor/topup.conf` (the queue worker; the ABA PayWay workers were removed when payments moved to Bakong KHQR), `deploy/cron/topup.cron`.
+- `deploy/nginx/` (2 files), `deploy/php/` (2 files), `deploy/supervisor/topup.conf` (the two queue workers: `default` and `orders`), `deploy/cron/topup.cron`.
 - `deploy/env/.env.production.example`: every live setting, with no secrets in it.
 - `deploy/scripts/`: `deploy.sh` (update), `rollback.sh`, `backup.sh`, `smoke-test.sh`.
 - `tests/Feature/DeploymentFilesTest.php`: checks the files above (timing between queue and workers, no secrets in the example, Unix line endings, `.gitignore`).

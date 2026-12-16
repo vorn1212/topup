@@ -37,6 +37,9 @@
                     <div><p class="text-gray-500">{{ __('Created') }}</p><p class="font-medium">{{ $order->created_at->format('Y-m-d H:i') }}</p></div>
                     <div><p class="text-gray-500">{{ __('Game') }}</p><p class="font-medium">{{ $order->game_name }}</p></div>
                     <div><p class="text-gray-500">{{ __('Package') }}</p><p class="font-medium">{{ $order->product_name }}</p></div>
+                    @if ($order->lucky_box_name)
+                        <div><p class="text-gray-500">{{ __('Lucky box') }}</p><p class="font-medium">🎁 {{ $order->lucky_box_name }}</p></div>
+                    @endif
                     <div><p class="text-gray-500">{{ __('Customer paid') }}</p><p class="font-medium">{{ \App\Support\Money::display((string) $order->selling_price, $order->currency) }}</p></div>
                     @if ($order->promo_code)
                         <div><p class="text-gray-500">{{ __('Promo code') }}</p><p class="font-medium">{{ $order->promo_code }} (−{{ \App\Support\Money::display((string) $order->discount_amount, $order->currency) }})</p></div>

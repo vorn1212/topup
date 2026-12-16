@@ -1,11 +1,15 @@
 @php
     $priceMap = $products->mapWithKeys(fn ($p) => [
         'p'.$p->id => \App\Support\Money::display((string) $p->selling_price, $p->currency),
+    ])->all() + $luckyBoxes->mapWithKeys(fn ($b) => [
+        'pL'.$b->id => \App\Support\Money::display((string) $b->price),
     ])->all();
 
     // The exact price the customer is looking at; the server compares it with the real price.
     $rawMap = $products->mapWithKeys(fn ($p) => [
         'p'.$p->id => \App\Support\Money::normalize((string) $p->selling_price),
+    ])->all() + $luckyBoxes->mapWithKeys(fn ($b) => [
+        'pL'.$b->id => \App\Support\Money::normalize((string) $b->price),
     ])->all();
 
     $canOrder = $orderingReady && (! $user || $user->isActive());
@@ -144,6 +148,36 @@
                 <div class="kt-area-packs rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
                     <h2 class="kt-step mb-4"><span class="kt-step-no">3</span> {{ __('Choose a package') }}</h2>
 
+                    @if ($luckyBoxes->isNotEmpty())
+                        {{-- Lucky boxes: one price, the package is drawn at random after payment. --}}
+                        <h3 class="kt-pkg-group">🎁 {{ __('Lucky boxes') }}</h3>
+                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            @foreach ($luckyBoxes as $box)
+                                <label class="kt-pack kt-lucky cursor-pointer" :class="selected == 'L{{ $box->id }}' ? 'is-selected' : ''">
+                                    <input type="radio" name="lucky_box_id" value="{{ $box->id }}" x-on:change="selected = 'L{{ $box->id }}'"
+                                           x-bind:checked="selected == 'L{{ $box->id }}'" @checked($selectedId === 'L'.$box->id) class="sr-only">
+                                    <span class="kt-lucky-icon" aria-hidden="true">🎁</span>
+                                    <span class="kt-pack-name">{{ $box->name }}</span>
+                                    @if ($box->description)
+                                        <span class="kt-lucky-text">{{ $box->description }}</span>
+                                    @endif
+                                    <span class="kt-pack-price">{{ \App\Support\Money::display((string) $box->price) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @foreach ($luckyBoxes as $box)
+                            <div class="kt-lucky-odds" x-show="selected == 'L{{ $box->id }}'" style="display: none">
+                                <p class="kt-lucky-odds-title">{{ __('You get one of these packages, picked at random after payment:') }}</p>
+                                <ul>
+                                    @foreach ($box->chances() as $chance)
+                                        <li><span>{{ $chance['prize']->product->name }}</span><strong>{{ $chance['percent'] }}%</strong></li>
+                                    @endforeach
+                                </ul>
+                                <p class="kt-lucky-odds-note">{{ __('Promo codes do not work with lucky boxes.') }}</p>
+                            </div>
+                        @endforeach
+                    @endif
+
                     @forelse ($packageGroups as $group)
                     @if ($group['label'])
                         <h3 class="kt-pkg-group">{{ __($group['label']) }}</h3>
@@ -152,7 +186,7 @@
                         @foreach ($group['products'] as $product)
                             <label class="kt-pack {{ $product->is_available ? 'cursor-pointer' : 'cursor-not-allowed opacity-50' }}"
                                    :class="selected == {{ $product->id }} ? 'is-selected' : ''">
-                                <input type="radio" name="product_id" value="{{ $product->id }}" x-model="selected" required
+                                <input type="radio" name="product_id" value="{{ $product->id }}" x-model="selected" x-bind:required="! String(selected || '').startsWith('L')"
                                        @checked($selectedId === $product->id) @disabled(! $product->is_available) class="sr-only">
                                 <x-package-icon :url="$product->iconUrl($game)" class="h-10 w-10 shrink-0" />
                                 <span class="kt-pack-name">{{ $product->name }}</span>
@@ -324,6 +358,14 @@
         .kt-pack:has(input:focus-visible) { outline: 2px solid var(--c-primary, #f5b301); outline-offset: 2px; }
         .kt-pack-name { font-size: .85rem; font-weight: 700; color: #f4ecff; line-height: 1.2; word-break: break-word; }
         .kt-pack-price { font-size: .95rem; font-weight: 800; color: #ffd54a; }
+        .kt-lucky { background: linear-gradient(145deg, rgba(120, 40, 160, .6), rgba(52, 24, 110, .6)); border-color: rgba(255, 213, 74, .45); }
+        .kt-lucky-icon { font-size: 2rem; line-height: 1; }
+        .kt-lucky-text { font-size: .72rem; color: rgba(233, 213, 255, .8); line-height: 1.3; }
+        .kt-lucky-odds { margin-top: .8rem; padding: .8rem .9rem; border-radius: .85rem; background: rgba(36, 16, 79, .72); border: 1px solid rgba(196, 167, 255, .3); font-size: .85rem; color: #f4ecff; }
+        .kt-lucky-odds-title { margin-bottom: .45rem; font-weight: 700; }
+        .kt-lucky-odds li { display: flex; justify-content: space-between; gap: .75rem; padding: .25rem 0; border-top: 1px solid rgba(196, 167, 255, .15); }
+        .kt-lucky-odds li strong { color: #ffd54a; }
+        .kt-lucky-odds-note { margin-top: .45rem; font-size: .75rem; color: rgba(221, 214, 254, .65); }
     </style>
 
     @if ($validationReady)

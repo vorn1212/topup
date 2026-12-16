@@ -91,6 +91,10 @@ class SendTopUpToTelegramJob implements ShouldQueue
             '💵 Paid: <b>'.e(Money::display((string) $order->selling_price)).'</b>',
         ];
 
+        if (filled($order->lucky_box_name)) {
+            $lines[] = '🎁 Lucky box: '.e($order->lucky_box_name);
+        }
+
         if (filled($order->promo_code)) {
             $lines[] = '🏷 Promo code: '.e($order->promo_code).' (−'.e(Money::display((string) $order->discount_amount)).')';
         }
