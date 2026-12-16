@@ -170,7 +170,7 @@
                                 <p class="kt-lucky-odds-title">{{ __('You get one of these packages, picked at random after payment:') }}</p>
                                 <ul>
                                     @foreach ($box->chances() as $chance)
-                                        <li><span>{{ $chance['prize']->product->name }}</span><strong>{{ $chance['percent'] }}%</strong></li>
+                                        <li>{{ $chance['prize']->product->name }}</li>
                                     @endforeach
                                 </ul>
                                 <p class="kt-lucky-odds-note">{{ __('Promo codes do not work with lucky boxes.') }}</p>
@@ -363,8 +363,8 @@
         .kt-lucky-text { font-size: .72rem; color: rgba(233, 213, 255, .8); line-height: 1.3; }
         .kt-lucky-odds { margin-top: .8rem; padding: .8rem .9rem; border-radius: .85rem; background: rgba(36, 16, 79, .72); border: 1px solid rgba(196, 167, 255, .3); font-size: .85rem; color: #f4ecff; }
         .kt-lucky-odds-title { margin-bottom: .45rem; font-weight: 700; }
-        .kt-lucky-odds li { display: flex; justify-content: space-between; gap: .75rem; padding: .25rem 0; border-top: 1px solid rgba(196, 167, 255, .15); }
-        .kt-lucky-odds li strong { color: #ffd54a; }
+        .kt-lucky-odds li { padding: .25rem 0; border-top: 1px solid rgba(196, 167, 255, .15); }
+        .kt-lucky-odds li::before { content: '🎁 '; }
         .kt-lucky-odds-note { margin-top: .45rem; font-size: .75rem; color: rgba(221, 214, 254, .65); }
     </style>
 

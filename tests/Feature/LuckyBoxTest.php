@@ -185,13 +185,13 @@ class LuckyBoxTest extends TestCase
         $this->assertSame($order->product_name, $data['order']['prize']);
     }
 
-    public function test_the_top_up_page_shows_the_box_and_its_chances(): void
+    public function test_the_top_up_page_shows_the_box_and_its_prizes_without_chances(): void
     {
         $this->box();
 
         $this->get(route('games.topup', 'pubg-mobile'))->assertOk()
-            ->assertSee('Lucky UC')->assertSee('$1.50')
-            ->assertSee('90%')->assertSee('10%')->assertSee('600 UC');
+            ->assertSee('Lucky UC')->assertSee('$1.50')->assertSee('600 UC')
+            ->assertDontSee('90%')->assertDontSee('10%');
     }
 
     public function test_the_game_page_shows_the_box_and_opens_it_on_the_top_up_page(): void
