@@ -194,6 +194,18 @@ class LuckyBoxTest extends TestCase
             ->assertSee('90%')->assertSee('10%')->assertSee('600 UC');
     }
 
+    public function test_the_game_page_shows_the_box_and_opens_it_on_the_top_up_page(): void
+    {
+        $box = $this->box();
+        $link = route('games.topup', ['pubg-mobile', 'box' => $box->id]);
+
+        $this->get(route('games.show', 'pubg-mobile'))->assertOk()->assertSee('Lucky UC')->assertSee($link, false);
+        $this->get($link)->assertOk()->assertSee("selected: 'L".$box->id."'", false);
+
+        $box->update(['is_active' => false]);
+        $this->get(route('games.show', 'pubg-mobile'))->assertOk()->assertDontSee('Lucky UC');
+    }
+
     public function test_admins_set_up_boxes_per_game(): void
     {
         $admin = $this->staff('admin');

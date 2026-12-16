@@ -42,7 +42,14 @@ class GameController extends Controller
         return view('site.games.show', [
             'game' => $game,
             'packageGroups' => $this->packageGroups($game->products),
+            'luckyBoxes' => $this->luckyBoxes($game),
         ]);
+    }
+
+    /** Lucky boxes on sale now. Their chances are worked out from the prizes that can be delivered. */
+    private function luckyBoxes(Game $game): Collection
+    {
+        return $game->luckyBoxes()->active()->with('prizes.product')->get()->filter->isSellable()->values();
     }
 
         public function topUp(Request $request, string $slug, WalletService $wallets): View
@@ -60,9 +67,9 @@ class GameController extends Controller
         $requested = (int) ($request->old('product_id') ?: $request->query('product'));
         $selected = $products->first(fn ($p) => $p->id === $requested && $p->is_available);
 
-        // Lucky boxes on sale now. Their chances are worked out from the prizes that can be delivered.
-        $luckyBoxes = $game->luckyBoxes()->active()->with('prizes.product')->get()->filter->isSellable()->values();
-        $requestedBox = (int) $request->old('lucky_box_id');
+        // A lucky box chosen on the game page (?box=) or before a failed order.
+        $luckyBoxes = $this->luckyBoxes($game);
+        $requestedBox = (int) ($request->old('lucky_box_id') ?: $request->query('box'));
         $selectedKey = $luckyBoxes->contains('id', $requestedBox) ? 'L'.$requestedBox : $selected?->id;
 
         return view('site.games.topup', [

@@ -28,6 +28,26 @@
 
         <h2 class="kt-section-title mb-3 mt-8">{{ __('Choose a package') }}</h2>
 
+        @if ($luckyBoxes->isNotEmpty())
+            <h3 class="kt-pkg-group">🎁 {{ __('Lucky boxes') }}</h3>
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+                @foreach ($luckyBoxes as $box)
+                    <a href="{{ route('games.topup', [$game->slug, 'box' => $box->id]) }}"
+                       class="kt-lucky-card group flex items-center justify-between gap-2 rounded-2xl bg-white p-3 text-left text-gray-900 no-underline shadow-sm ring-1 ring-gray-200 transition hover:-translate-y-0.5 hover:ring-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:gap-3 sm:p-4">
+                        <div class="min-w-0">
+                            <p class="kt-pkg-name break-words">{{ $box->name }}</p>
+                            @if (filled($box->description))
+                                <p class="text-xs text-gray-500">{{ $box->description }}</p>
+                            @endif
+                            <p class="kt-pkg-price">{{ \App\Support\Money::display((string) $box->price) }}</p>
+                            <span class="kt-btn-gold kt-pkg-btn">{{ __('Try your luck') }}</span>
+                        </div>
+                        <span class="kt-lucky-gift" aria-hidden="true">🎁</span>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
         @forelse ($packageGroups as $group)
         @if ($group['label'])
             <h3 class="kt-pkg-group">{{ __($group['label']) }}</h3>
@@ -74,6 +94,9 @@
 
         .kt-pkg-group { margin: 1.5rem 0 .65rem; font-size: 1rem; font-weight: 700; color: #f4ecff; }
         .kt-section-title + .kt-pkg-group { margin-top: 0; }
+        .kt-lucky-card { border: 1px solid rgba(255, 213, 74, .45); }
+        .kt-lucky-gift { flex-shrink: 0; font-size: 2.6rem; line-height: 1; }
+        @media (min-width: 640px) { .kt-lucky-gift { font-size: 3.2rem; } }
 
         /* Package card text: bold yellow name, small white price, compact button. */
         .kt-pkg-name { font-size: .9rem; font-weight: 800; line-height: 1.3; color: var(--kt-gold-2, #ffd54a) !important; }
